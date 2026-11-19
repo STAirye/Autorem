@@ -8,6 +8,11 @@ SPDX-License-Identifier: GPL-3.0-or-later
 Version: 2.1.0
 -->
 
+> **LISTO Y MERGEADO** — 2026-11-19, en 2.1.0 (commit `f1ae99e`, tag `2.1.0`).
+> Se conserva como registro: lo citan CHANGELOG.md, programas/CLAUDE.md y modulos/CLAUDE.md.
+> Lo único abierto (las `ReglaAgenda` del SM, a partir de un mes real) se sigue en el §12
+> del CLAUDE.md raíz, no acá.
+
 # Plan — Trabajo Perdido genérico + Agenda vs Actividad (2.1.0)
 
 Estado: **implementado en 2.1.0**; queda pendiente escribir las `ReglaAgenda` del SM
