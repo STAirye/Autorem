@@ -10,6 +10,28 @@ reporte nuevo · `Z` = corrección (reinicia al subir `Y`).
 Tipos de cambio: **Agregado** (nuevo) · **Cambiado** · **Corregido** ·
 **Eliminado** · **Seguridad**.
 
+## [2.1.0] — 2026-11-19
+
+### Agregado
+
+- **Trabajo Perdido genérico** (`programas/trabajo_perdido.py`): el motor deja de estar
+  atado a Salud Mental. Un programa nuevo declara un `ConfigTP` (red, `tributa_rem`,
+  heurística, exclusiones, auditorías) en su propio `modulos/rem_<prog>_trabajo_perdido.py`.
+  `rem_sm_trabajo_perdido.py` queda como su CONFIG + auditorías, con resultados idénticos
+  a los de 2.0.x. Plan: [docs/trabajo_perdido_generico_plan.md](docs/trabajo_perdido_generico_plan.md).
+- **Agenda vs actividad** (opcional): con el export IRIS «Citas por Estado» el Trabajo
+  Perdido suma `Agenda_vs_Actividad` (cada par agenda × actividad registrada, con N y %
+  dentro de la agenda) y, si el programa define `ReglaAgenda`, `Agenda_Descalce`. El
+  cruce con el A/D/A es por RUN + día + estamento (el export no trae ATEN ID). Para SM
+  las reglas quedan vacías hasta mirar un mes real. Sin citas, la LEEME avisa «NO
+  CALCULADO».
+- `rem_utils.cargar_citas` + `MAPA_CITAS`, con su contrato (`tests/contratos_fuentes.py`)
+  y las referencias `Citas_por_Estado_iris.xlsx` / `Cita_Futura_iris.xlsx` (solo
+  encabezado). El reporte «Cita futura» se rechaza (`sin_columnas`).
+- GUI · SM Actividades: input opcional «Citas por Estado». Como el Maestro, se valida
+  antes de escribir nada: si no sirve (otro mes, cruce vacío) la app pregunta «¿seguir
+  sin él?».
+
 ## [2.0.31] — 2026-11-02
 
 ### Cambiado

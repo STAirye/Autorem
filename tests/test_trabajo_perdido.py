@@ -464,6 +464,162 @@ def test_las_auditorias_dan_lo_mismo_desde_iris_que_desde_el_monitoreo():
         cargar_atenciones(mon, log=_quiet), ini, fin, log=_quiet).attrs["tablas"]
 
 
+# -- Agenda vs actividad (Citas por Estado) + motor generico -----------
+import dataclasses                                       # noqa: E402
+
+import programas.trabajo_perdido as motor               # noqa: E402
+from programas.rem_utils import OpcionalInvalido, cargar_citas, norm   # noqa: E402
+
+_N_CITAS = [0]
+
+
+def _mk_citas(rows, ref="Citas_por_Estado_iris.xlsx"):
+    """Export 'Citas por Estado' SINTETICO sobre el encabezado REAL de refs_tablas/.
+    rows = [dict(run, fecha, inicio, agenda, instr)]."""
+    from contratos_fuentes import Contrato, escribir, plantilla
+    b, h, pl = plantilla(Contrato(id=ref, cubre=(), llamar=None, fila={}, ref=ref))
+    filas = [{"NUMERO TIPO IDENTIFICACION": r["run"], "FECHA CITA": r["fecha"],
+              "FECHA INICIO ATENCION": r.get("inicio", r["fecha"]),
+              "TIPO ATENCION": r["agenda"], "INSTRUMENTO": r.get("instr", "Psicólogo(a)")}
+             for r in rows]
+    _N_CITAS[0] += 1
+    return escribir(_TMP / f"citas{_N_CITAS[0]}_{ref}", b, h, filas, pl)
+
+
+def _c(run, agenda, fecha="10/07/2026", inicio=None, instr="Psicólogo(a)"):
+    return dict(run=run, agenda=agenda, fecha=fecha, instr=instr,
+                **({} if inicio is None else {"inicio": inicio}))
+
+
+def _con_citas(ada_rows, citas_rows, cfg=None, mes=(2026, 7)):
+    ada = _mk_ada(ada_rows)
+    citas = _mk_citas(citas_rows)
+    if cfg is None:
+        return tp.procesar(ada, mes=mes, log=_quiet, citas=citas)
+    return motor.procesar_rango(cfg, ada, meses=[mes], log=_quiet, citas=citas)
+
+
+def _debe_levantar(clase, fn):
+    try:
+        fn()
+    except clase as e:
+        return e
+    raise AssertionError(f"tenia que levantar {clase.__name__}")
+
+
+def _resumen(E, fragmento):
+    r = E.attrs["tablas"]["TP_Resumen"]
+    return int(r[r["Indicador"].str.contains(fragmento, regex=False)]["Valor"].iloc[0])
+
+
+def test_agenda_calza_por_run_dia_y_estamento():
+    E = _con_citas(
+        [_a("Controles Salud Mental", "ANA", run="1-1"),
+         _a("Consulta De Salud Mental", "ANA", run="2-2"),
+         _a("Consulta De Salud Mental", "ANA", run="3-3")],        # sin cita
+        [_c("1-1", "Control Salud Mental"), _c("2-2", "Morbilidad")])
+    t = E.attrs["tablas"]["Agenda_vs_Actividad"]
+    fila = lambda ag: t[t["Agenda"] == ag].iloc[0]
+    assert len(t) == 2, t
+    assert fila("Control Salud Mental")["Actividad"] == "Controles Salud Mental"
+    assert float(fila("Control Salud Mental")["% de la agenda"]) == 100.0
+    assert fila("Morbilidad")["Actividad"] == "Consulta De Salud Mental"
+    assert fila("Morbilidad")["¿Agenda SM?"] == "NO", fila("Morbilidad")
+    assert fila("Control Salud Mental")["¿Agenda SM?"] == "SI"
+    assert _resumen(E, "sin cita") == 1
+    assert "Agenda_Descalce" not in E.attrs["tablas"]       # CONFIG SM: agenda=() a proposito
+    assert not any(a[0] == "Agenda vs actividad" for a in E.attrs["avisos"])
+
+
+def test_porcentaje_dentro_de_la_agenda():
+    E = _con_citas(
+        [_a("Controles Salud Mental", "ANA", run="1-1"),
+         _a("Controles Salud Mental", "ANA", run="2-2"),
+         _a("Consulta De Salud Mental", "ANA", run="3-3"),
+         _a("Consulta De Salud Mental", "ANA", run="4-4")],
+        [_c(r, "Control Salud Mental") for r in ("1-1", "2-2", "3-3", "4-4")])
+    t = E.attrs["tablas"]["Agenda_vs_Actividad"].set_index("Actividad")
+    assert float(t.loc["Controles Salud Mental", "% de la agenda"]) == 50.0
+    assert int(t.loc["Consulta De Salud Mental", "N atenciones"]) == 2
+
+
+def test_cita_sin_atencion_no_calza():
+    # La cita de 1-1 no tiene FECHA INICIO ATENCION (NSP/anulada): no es su agenda.
+    E = _con_citas(
+        [_a("Consulta De Salud Mental", "ANA", run="1-1"),
+         _a("Consulta De Salud Mental", "ANA", run="2-2")],
+        [_c("1-1", "AGENDA FANTASMA", inicio=""), _c("2-2", "Morbilidad")])
+    t = E.attrs["tablas"]["Agenda_vs_Actividad"]
+    assert list(t["Agenda"]) == ["Morbilidad"], t
+    assert _resumen(E, "sin cita") == 1
+
+
+def test_cruce_vacio_es_opcional_invalido_citas():
+    e = _debe_levantar(OpcionalInvalido, lambda: _con_citas(
+        [_a("Consulta De Salud Mental", "ANA", run="1-1")], [_c("9-9", "Morbilidad")]))
+    assert e.entrada == "citas" and e.categoria == "cruce_vacio", (e.entrada, e.categoria)
+
+
+def test_citas_de_otro_mes_fallan_como_opcional():
+    e = _debe_levantar(OpcionalInvalido, lambda: _con_citas(
+        [_a("Consulta De Salud Mental", "ANA", run="1-1")],
+        [_c("1-1", "Morbilidad", fecha="10/06/2026")]))
+    assert e.entrada == "citas" and e.categoria == "mes_vacio", (e.entrada, e.categoria)
+
+
+def test_cita_futura_no_es_citas_por_estado():
+    from contratos_fuentes import Contrato, escribir, plantilla
+    ref = "Cita_Futura_iris.xlsx"
+    b, h, pl = plantilla(Contrato(id=ref, cubre=(), llamar=None, fila={}, ref=ref))
+    ruta = escribir(_TMP / ref, b, h, [{"NUMERO TIPO IDENTIFICACION": "11111111-1",
+                                        "TIPO ATENCION": "Control", "INSTRUMENTO": "Médico"}], pl)
+    e = _debe_levantar(ArchivoInvalido, lambda: cargar_citas(str(ruta), log=_quiet))
+    assert e.categoria == "sin_columnas", e.categoria
+
+
+def test_sin_citas_avisa_no_calculado():
+    E = _run([_a("Consulta De Salud Mental", "ANA")])
+    assert "Agenda_vs_Actividad" not in E.attrs["tablas"]
+    av = [a for a in E.attrs["avisos"] if a[0] == "Agenda vs actividad"]
+    assert len(av) == 1 and av[0][1] == "NO CALCULADO", E.attrs["avisos"]
+
+
+_REGLA = motor.ReglaAgenda(("control", "salud mental"), ("controles salud mental",), "x")
+
+
+def test_regla_agenda_detecta_descalce_y_no_el_que_cumple():
+    cfg = dataclasses.replace(tp.CONFIG, agenda=(_REGLA,))
+    E = _con_citas(
+        [_a("Consulta De Salud Mental", "ANA", run="1-1"),                   # descalce
+         _a("Controles Salud Mental", "ANA", run="2-2", id="X2"),            # cumple
+         _a("Curacion simple", "ANA", run="2-2", id="X2"),                   # ... junto a otra
+         _a("Controles", "ANA", run="3-3", id="X3"),                         # repartida en dos
+         _a("Salud mental", "ANA", run="3-3", id="X3")],
+        [_c(r, "Control Salud Mental") for r in ("1-1", "2-2", "3-3")], cfg=cfg)
+    t = E.attrs["tablas"]["Agenda_Descalce"]
+    assert sorted(t["run"]) == ["1-1", "3-3"], t       # 2-2 NO: su actividad esta, junto a otra
+    assert _resumen(E, "descalce") == 2
+
+
+def test_config_de_otro_programa():
+    cfg = motor.ConfigTP(
+        id="resp_trabajo_perdido", sigla="RESP", red=("respirat",),
+        tributa_rem=frozenset({norm("REM-A23")}), casillas="A23", tag="resp",
+        heuristica=lambda A: A.str.contains("SALA", regex=False))
+    lineas = []
+    ada = _mk_ada([_a("Control respiratorio X", "ANA"),      # Maestro -> A23: tributa
+                   _a("Control respiratorio Y", "JUAN"),     # Maestro -> Gestion: perdida
+                   _a("Control respiratorio SALA nuevo", "LUIS"),   # fuera del Maestro, SALA
+                   _a("Curacion simple", "PEDRO")])          # no es del programa
+    mae = _mk_maestro([("Control respiratorio X", "REM-A23"),
+                       ("Control respiratorio Y", "REM-Gestion")])
+    E = motor.procesar_rango(cfg, ada, maestro=mae, meses=[(2026, 7)], log=lineas.append)
+    assert list(E["profesional"]) == ["JUAN"], E
+    txt = "\n".join(lineas)
+    assert "[resp]" in txt and "RESP" in txt and "a SACO ROTO (no tributan a A23)" in txt, txt
+    assert E.attrs["modulo"] == "resp_trabajo_perdido"
+
+
 def _main():
     pruebas = [v for k, v in sorted(globals().items())
                if k.startswith("test_") and callable(v)]

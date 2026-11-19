@@ -7,7 +7,7 @@
 # Author: Simon Tobar - CESFAM Dr. Luis Ferrada Urzua (APS, SSMC)
 # Copyright (C) 2026 Simon Tobar
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Version: 2.0.14
+# Version: 2.1.0
 #
 # This program is free software: you can redistribute it and/or modify it
 # under the terms of the GNU General Public License as published by the
@@ -66,6 +66,8 @@ instrucciones = (
      "3.  Inscritos y Adscritos (IRIS, ARCHIVO PESADO)  ->  para el flag TRANS (género). (como es informacion sensible de paciente, el programa NO puede guardar memoria de esto)\n"
      "4.  Maestro de Actividades (opcional)  ->  clasifica el reporte extra de TRABAJO PERDIDO:\n"
      "     actividades realizadas con 'mental'/'demencia' que NO tributan al REM + qué funcionario las registra.\n"
+     "5.  Citas por Estado (opcional, IRIS)  ->  suma al trabajo perdido la hoja Agenda_vs_Actividad:\n"
+     "     en qué agenda se citó cada atención vs qué actividad se registró.\n"
      "El export puede venir del AÑO COMPLETO: se filtra el mes que elijas (por FECHA ATENCIÓN,\n"
      "hacia atrás desde el último día del mes). ADA cuenta por atención; grupal por asistencia.\n"
      "Para el flag GESTANTE se necesita una ventana de 3 MESES -> carga el ADA de al menos los últimos 3 meses. Si se carga menos, quedara incompleto.\n"
@@ -283,6 +285,26 @@ def correr(ctx, log):
             with opcional("maestro"):
                 dfm = cargar_maestro(maestro)
 
+        dfc = None
+        if ctx.get("citas"):
+            # Igual que el Maestro: unas Citas por Estado que no sirven (otro mes, otro
+            # centro, el reporte de citas FUTURAS, un cruce que no calza NI UNA atencion)
+            # se detectan ANTES de escribir nada, para que la app pregunte «¿seguir sin
+            # el?». El TP tiene su propio try, que lo habria dejado en un «no se generó».
+            # El cruce se corre aca solo por su guarda: el TP lo rehace con `dfc`.
+            from programas.rem_utils import (cargar_citas, exigir_cada_mes, filtrar_mes,
+                                             opcional, _rango_mes)
+            import programas.trabajo_perdido as tpmotor
+            ini, _ = _rango_mes(meses[0])
+            _, fin = _rango_mes(meses[-1])
+            # El mes del A/D/A va FUERA del `opcional`: si el que no cubre el período es
+            # el A/D/A, la pregunta «¿seguir sin las Citas?» culparía al archivo equivocado.
+            dm = filtrar_mes(ctx["d"], ini, fin, tpmotor.FUENTE_ADA)
+            with opcional("citas"):
+                dfc = cargar_citas(ctx["citas"], log=log)
+                exigir_cada_mes(dfc, meses, tpmotor.FUENTE_CITAS)
+                tpmotor.cruzar_agenda(dm, dfc, ini, fin, log=log)
+
         E = smact.procesar_rango(ctx["ada"], grupal=ctx["grupal"], inscritos=inscritos,
                                  multiprofesional=multiprofesional, meses=meses, log=log,
                                  d=ctx["d"], dotacion_tabla=ctx["tabla_dot"])
@@ -299,7 +321,8 @@ def correr(ctx, log):
         try:
             import modulos.rem_sm_trabajo_perdido as tpmod
             Etp = tpmod.procesar_rango(ctx["ada"], maestro=maestro, meses=meses, log=log,
-                                       d=ctx["d"], dfm=dfm)
+                                       d=ctx["d"], dfm=dfm,
+                                       citas=ctx.get("citas") or None, dfc=dfc)
             # Los opcionales omitidos van tambien a la LEEME del TP: el Maestro que se
             # descarto es justo el que ESTE reporte iba a usar (ronda 12).
             Etp.attrs.setdefault("avisos", []).extend(runner.avisos_descartados(ctx))
@@ -431,6 +454,9 @@ PANTALLA = {
         {"key": "maestro", "etiqueta": "Maestro (opc, saco roto):", "multi": False,
          "obligatorio": False,
          "titulo_dialogo": "Maestro de Actividades - catálogo RAYEN para clasificar el trabajo perdido"},
+        {"key": "citas", "etiqueta": "Citas por Estado (opc, agenda):", "multi": False,
+         "obligatorio": False,
+         "titulo_dialogo": "Citas por Estado (IRIS, Datos Madre > Citas) - agenda vs actividad del trabajo perdido"},
     ],
     # "mes": False, no True: la pagina usa el RANGO de meses (docs/rango_meses_plan.md),
     # no el SelectorMes puntual -- pero la clave sigue DECLARADA (en False) porque

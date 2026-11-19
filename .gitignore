@@ -95,6 +95,13 @@ SENSITIVE_PII/
 # Es una copia limpia, solo con los valores de celda: el original trae el nombre de quien
 # lo hizo en docProps y 17 controles ActiveX pegados. Escaneada: 0 RUT/correo/telefono.
 !refs_tablas/Tabla_Actividades_RAYEN_Epidemiologia_2026.xlsx
+# Datos Madre > Citas (IRIS, nov-2026): 'Citas por Estado' (lo cruza el Trabajo Perdido
+# con el A/D/A: agenda = TIPO ATENCION vs ACTIVIDADES) y 'Cita Futura' (cupos; sin lector
+# todavia). Sin banner: el encabezado viene en la fila 1. Recortados a SOLO ENCABEZADO
+# con tools/limpiar_refs.py y escaneados sin hallazgos. Los crudos traen nombre, RUN,
+# direccion, telefonos y correo del paciente.
+!refs_tablas/Citas_por_Estado_iris.xlsx
+!refs_tablas/Cita_Futura_iris.xlsx
 
 # --- Catálogos oficiales DEIS/MINSAL (catalogos/) — SÍ versionados, en bloque ---
 # Otra naturaleza que refs_tablas/: no son "ejemplos anonimizados" sino DATOS

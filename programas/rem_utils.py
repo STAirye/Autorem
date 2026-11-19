@@ -7,7 +7,7 @@
 # Author: Simón Tobar — CESFAM Dr. Luis Ferrada Urzúa (APS, SSMC)
 # Copyright (C) 2026 Simón Tobar
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Version: 2.0.31
+# Version: 2.1.0
 #
 # This program is free software: you can redistribute it and/or modify it
 # under the terms of the GNU General Public License as published by the
@@ -44,7 +44,7 @@ from pathlib import Path   # reexport de conveniencia para los módulos
 # Convención X.Y.Z (ver CLAUDE.md §9):
 #   X = arquitectura grande o plantillas REM de un año nuevo · Y = módulo/reporte nuevo
 #   · Z = corrección. Cada .py lleva en su header la versión de SU último cambio.
-VERSION = "2.0.31"
+VERSION = "2.1.0"
 
 # openpyxl es la única dependencia externa real. En el .exe va empaquetado;
 # corriendo como .py suelto puede faltar -> los módulos avisan con instrucciones.
@@ -918,6 +918,42 @@ def exigir_estamento(d):
             "RAYEN siempre registra el estamento de quien atiende, asi que el export "
             "fue MODIFICADO o no es el reporte de Atenciones. Vuelve a descargarlo desde "
             "RAYEN/IRIS y cargalo tal cual.")
+
+
+# -- Citas por Estado (IRIS, Datos Madre > Citas) ------------------------
+# Una fila por CITA, con la AGENDA en que se dio (`TIPO ATENCION`: el nombre del cupo,
+# «Control Salud Mental») y su estado. NO trae ATEN ID ni ACTIVIDADES: el Trabajo
+# Perdido la cruza con el A/D/A por (RUN, día, estamento) -- `trabajo_perdido.cruzar_agenda`.
+# Ojo: «TIPO ATENCION» y «TIPO DE CUPO» son columnas DISTINTAS; las dos van «exact».
+MAPA_CITAS = {
+    "RUN":    ("exact", "NUMERO TIPO IDENTIFICACION"),
+    "FECHA":  ("exact", "FECHA CITA"),
+    "INICIO": ("exact", "FECHA INICIO ATENCION"),   # vacía = cita sin atención (NSP, anulada…)
+    "AGENDA": ("exact", "TIPO ATENCION"),
+    "INSTR":  ("exact", "INSTRUMENTO"),
+    "CUPO":   ("exact", "TIPO DE CUPO"),
+    "ESTADO": ("exact", "ESTADO CITA"),
+}
+
+
+def cargar_citas(entrada, log=print):
+    """Export(s) 'Citas por Estado' de IRIS -> DataFrame canónico, UNA FILA POR CITA, con
+    FECHA (de la cita) parseada y AGENDA_n / INSTR_n / RUN_k listos para el cruce.
+
+    `INICIO` va en `no_vacias`: un archivo donde NINGUNA cita tiene inicio de atención no
+    es un mes pasado (es el reporte de citas FUTURAS, o un export filtrado a NSP) y
+    cruzarlo daría 0 agendas callado. El reporte 'Cita futura' ni siquiera llega acá:
+    no trae FECHA CITA ni FECHA INICIO ATENCION (`sin_columnas`)."""
+    d, _col = cargar_canonico(entrada, lambda h: resolver_columnas(h, MAPA_CITAS),
+                              requeridas=("RUN", "FECHA", "INICIO", "AGENDA", "INSTR"),
+                              no_vacias=("RUN", "INICIO", "AGENDA"), log=log)
+    d["FECHA"] = fecha_col(d["FECHA"], log, "FECHA CITA")
+    d["atendida"] = d["INICIO"].map(norm).ne("")
+    d["RUN_k"] = d["RUN"].map(clave_run)
+    d["AGENDA_n"] = d["AGENDA"].map(norm)
+    d["INSTR_n"] = d["INSTR"].map(norm)
+    log(f"[citas] {len(d)} citas, {int(d['atendida'].sum())} con atención")
+    return d
 
 
 # -- Informe Inscritos y Adscritos (IRIS: padrón del centro, snapshot) ----

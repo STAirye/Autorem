@@ -99,7 +99,7 @@ que Claude Code carga solo cuando trabaja con archivos de esa carpeta. Los `§N`
 
 ## 2. Estado actual del repo
 
-Versión **2.0.31** (§9). **397 tests.**
+Versión **2.1.0** (§9). **406 tests.**
 
 **Qué es compartido y qué es modular:**
 - **Compartido — `programas/`:** primitivas (`rem_utils`), eje de formato IRIS/Admin
@@ -192,7 +192,7 @@ en el `.gitignore`: un `.xlsx` nuevo queda ignorado hasta vetarlo (skill
 **No se reservan números para hitos:** la versión mide avance, y no se congela
 esperando una validación. (El 1.10.0 ya no está apartado para la familia población.)
 
-Con puntos (`1.4.10`), para que Z pase de 9. Estado actual: **2.0.31**.
+Con puntos (`1.4.10`), para que Z pase de 9. Estado actual: **2.1.0**.
 
 - **Cada `.py` lleva la versión de SU último cambio**, no todas sincronizadas.
   Llevan versión: `autorem.py`, `programas/`, `modulos/`, `tools/`. No llevan: `tests/`
@@ -253,6 +253,10 @@ semilla de Cardiovascular, SSyR y Dependencia es esa misma spec.
 **En curso**
 - **Validar la familia población** (§2.1) — **LO MÁS CALIENTE** (oct-2026): la brecha
   `Ingresado` del P6 y el rescate contra datos reales.
+
+- **Reglas agenda->actividad del SM:** mirar `Agenda_vs_Actividad` de un mes real y
+  escribir las `ReglaAgenda` de `modulos/rem_sm_trabajo_perdido.py`
+  ([docs/trabajo_perdido_generico_plan.md](docs/trabajo_perdido_generico_plan.md)).
 
 **Módulos**
 - **Módulo PDS + CPU** (antes anotado como `rem_a26_domiciliaria`, que se quedaba

@@ -7,7 +7,7 @@
 # Author: Simón Tobar — CESFAM Dr. Luis Ferrada Urzúa (APS, SSMC)
 # Copyright (C) 2026 Simón Tobar
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Version: 2.0.21
+# Version: 2.1.0
 #
 # This program is free software: you can redistribute it and/or modify it
 # under the terms of the GNU General Public License as published by the
@@ -88,8 +88,9 @@ ser SM es exactamente lo que allá se cuenta. Mientras tanto, la exclusión **se
 con su conteo en cada corrida** (fail loud, §CLAUDE.md): sale del reporte, pero nunca
 en silencio.
 
-Recicla el módulo de actividades (mismo ADA): `cargar_atenciones`, `_rango_mes` y la
-heurística `mask_tributa_ada`. No es un fork: reporte aparte que comparte código.
+Desde 2.1.0 el motor es GENÉRICO (`programas/trabajo_perdido.py`) y este archivo es solo
+la CONFIG de Salud Mental (`CONFIG`) + sus auditorías por atención. Recicla el módulo de
+actividades (mismo ADA): `cargar_atenciones` y la heurística `mask_tributa_ada`.
 
 Salida `escribir()`: TP_Resumen + Por_Actividad (qué strings son basura, con su NUM
 REM) + Por_Funcionario (a quién avisar) + TP_Detalle (auditable). Más dos auditorías
@@ -100,10 +101,10 @@ Sin_Consejeria (Control/Consulta/VDI SM sin consejería SM A19a en la misma aten
 
 import pandas as pd
 
-from programas.rem_utils import (norm, cargar_atenciones, cargar_maestro, maestro_rem_map,
-                                 _rango_mes, filtrar_mes, contiene_todos, contiene_alguno,
-                                 por_actividad, clave_atencion, mes_anterior,
-                                 exigir_cada_mes, etiqueta_periodo, SEP_ACTIVIDADES)
+from programas.rem_utils import (norm, contiene_todos, contiene_alguno, por_actividad,
+                                 clave_atencion, mes_anterior)
+from programas import trabajo_perdido as motor
+from programas.trabajo_perdido import COL_POR_MES as _COL_POR_MES   # noqa: F401 (tests)
 from modulos.rem_sm_actividades import mask_tributa_ada
 
 # Heurística SM-ish sobre la ACTIVIDAD (no exhaustiva, por diseño). Ampliable.
@@ -121,10 +122,6 @@ EXCLUIR_SMISH = [
 # NUM REM (normalizados) que SÍ tributan a las casillas SM del exe. Lo demás = perdido.
 TRIBUTA_SM_REM = {norm(x) for x in
                   ("REM-A04", "REM-A06", "REM-19A", "REM-A26", "REM-A27", "REM-A32")}
-_SIN_MAESTRO = "(sin maestro)"
-_NO_EN_MAESTRO = "(nueva / no en maestro)"
-
-_DET_COLS = ["fecha", "profesional", "estamento", "actividad", "num_rem", "run"]
 
 # -- Auditorías POR ATENCIÓN ---------------------------------------------------------
 # Estas SÍ tributan (no son saco roto), pero están registradas a medias.
@@ -204,253 +201,38 @@ def auditar_atenciones(d, dm, log=print):
     return tablas, filas, avisos
 
 
-def _mask_any(A, terminos):
-    m = pd.Series(False, index=A.index)
-    for t in terminos:
-        m |= A.str.contains(norm(t), regex=False, na=False)
-    return m
+CONFIG = motor.ConfigTP(
+    id="sm_trabajo_perdido", sigla="SM", red=_SMISH, excluir=EXCLUIR_SMISH,
+    tributa_rem=frozenset(TRIBUTA_SM_REM), heuristica=mask_tributa_ada,
+    casillas="A04/A06/19A/A26/A27/A32", auditorias=auditar_atenciones,
+    # Reglas agenda -> actividad: VACÍAS a propósito. Se escriben mirando la hoja
+    # Agenda_vs_Actividad de un mes real (motor.ReglaAgenda), no a priori: una regla
+    # inventada acusa a funcionarios que registraron bien.
+    agenda=())
 
 
-def analizar(d, ini, fin, rem_map=None, log=print):
-    """`d` = ADA ya cargado (trae ACT_n, FECHA, PROF...). `rem_map` = {ACT_n -> NUM
-    REM} del Maestro (opcional). Devuelve DataFrame de eventos PERDIDOS con
-    `.attrs['tablas']` = {hoja: DataFrame}."""
-    # Fail loud (§3): sin atenciones del mes el reporte sale vacío y se lee como
-    # "no hubo trabajo perdido" — la buena noticia que no es. Guarda sobre la FUENTE:
-    # con el mes cubierto, 0 perdidas SÍ es un resultado legítimo (y el ideal).
-    dm = filtrar_mes(d, ini, fin, "el ADA (Atenciones Diarias Ambulatorias)").copy()
-    A = dm["ACT_n"]
-    # Universo SM-ish MENOS lo que es de otro programa (PADDS/domiciliaria): la
-    # exclusión va acá y no en TRIBUTA_SM_REM para que valga con y sin Maestro.
-    bruto = _mask_any(A, _SMISH)
-    fuera = bruto & _mask_any(A, [p for p, _ in EXCLUIR_SMISH])
-    smish = bruto & ~fuera
-    if rem_map:
-        # El Maestro se consulta POR ACTIVIDAD (2.0.21): la celda canónica trae todas las
-        # de la atención unidas, y buscarla entera solo calzaba las de UNA actividad -- un
-        # mes de Control + Consejería caía entero a la heurística. La atención tributa si
-        # ALGUNA de sus actividades tributa (decisión del autor): quedó en el REM.
-        partes = A.astype(str).str.split(SEP_ACTIVIDADES.strip()).explode().str.strip()
-        numrem = partes.map(rem_map.get)                  # None si no está en el Maestro
-        en_m = numrem.notna()
-        trib = (en_m & numrem.isin(TRIBUTA_SM_REM)) | (~en_m & mask_tributa_ada(partes))
-        g = lambda s: s.groupby(level=0)
-        tributa = g(trib).any().reindex(A.index, fill_value=False)
-        en_maestro = g(en_m).any().reindex(A.index, fill_value=False)
-        con_heur = smish & g(~en_m & _mask_any(partes, _SMISH)).any().reindex(
-            A.index, fill_value=False)
-        etiqueta = g(numrem.fillna(_NO_EN_MAESTRO)).agg(
-            lambda s: SEP_ACTIVIDADES.join(dict.fromkeys(s))).reindex(A.index)
-    else:
-        tributa = mask_tributa_ada(A)
-        etiqueta = pd.Series(_SIN_MAESTRO, index=A.index)
-
-    perd_mask = smish & ~tributa
-    rep = dm[perd_mask]
-    prof = rep["PROF"].map(lambda x: norm(x) or "(SIN PROFESIONAL)") if "PROF" in rep.columns \
-        else pd.Series("(SIN PROFESIONAL)", index=rep.index)
-    E = pd.DataFrame({
-        "fecha": rep["FECHA"].values,
-        "profesional": prof.values,
-        "estamento": rep["INSTR"].astype(str).values if "INSTR" in rep.columns else "",
-        "actividad": rep["ACT"].astype(str).values,
-        "num_rem": etiqueta[perd_mask].astype(str).values,
-        "run": rep["RUN"].astype(str).values,
-    })
-
-    t_at, f_at, av_at = auditar_atenciones(d, dm, log=log)
-    E.attrs["tablas"] = {
-        "TP_Resumen": _tabla_resumen(E, ini, rem_map is not None, f_at),
-        "Por_Actividad": _por_actividad(E),
-        "Por_Funcionario": _por_funcionario(E),
-        **t_at,
-    }
-    E.attrs["mes"] = (ini.year, ini.month)
-    E.attrs["avisos"] = av_at
-    if rem_map and len(dm) and not en_maestro.any():
-        # Un Maestro cargado que no reconoce NI UNA actividad del mes es otro catalogo
-        # (o uno muy viejo): todo cae a la heuristica igual que sin Maestro, pero el
-        # log decia "Maestro: N actividades" y no quedaba ningun aviso.
-        log(f"[tp] el Maestro NO reconoce ninguna de las {len(dm)} atenciones del mes: "
-            "¿es el 'Maestro de Actividades' de RAYEN, y está al día? Todo se clasificó "
-            "por heurística.")
-        E.attrs["avisos"].append((
-            "Clasificacion de trabajo perdido", "HEURISTICA",
-            "el 'Maestro de Actividades' cargado no reconoce ninguna actividad del mes "
-            "-> todo por heuristica (menos precisa)",
-            "Cargar el Maestro de Actividades vigente de RAYEN"))
-    elif rem_map and con_heur.any():
-        # Parcial: alguna actividad SM-ish no está en el Maestro y se clasificó por
-        # heurística. Antes solo se avisaba el caso «ninguna».
-        log(f"[tp] {int(con_heur.sum())} atencion(es) SM con actividades que NO estan en "
-            "el Maestro: esas actividades se clasificaron por heuristica.")
-        E.attrs["avisos"].append((
-            "Clasificacion de trabajo perdido", "HEURISTICA",
-            f"{int(con_heur.sum())} atencion(es) con actividades que no estan en el "
-            "'Maestro de Actividades' -> esas, por heuristica (menos precisa)",
-            "Ver TP_Detalle (num_rem '(nueva / no en maestro)'); actualizar el Maestro"))
-    if fuera.any():   # fail loud: sale del reporte, pero nunca en silencio
-        log(f"[tp] {int(fuera.sum())} atencion(es) FUERA del universo SM (otro "
-            f"programa, no son trabajo perdido de SM):")
-        for pat, destino in EXCLUIR_SMISH:
-            n = int((fuera & A.str.contains(norm(pat), regex=False, na=False)).sum())
-            if n:
-                log(f"[tp]   · {n} x «{pat}» -> {destino}")
-    log(f"[tp] mes {ini:%Y-%m}: {len(E)} atenciones SM a SACO ROTO (no tributan a "
-        f"A04/A06/19A/A26/A27/A32)")
-    if len(E):
-        ta, na = _top(E, "actividad")
-        tf, nf = _top(E, "profesional")
-        log(f"[tp]   actividad top: «{ta}» ×{na}")
-        log(f"[tp]   funcionario top: {tf} ×{nf}  (ver Por_Funcionario para corregir)")
-    return E
+def analizar(d, ini, fin, rem_map=None, log=print, citas=None):
+    return motor.analizar(CONFIG, d, ini, fin, rem_map=rem_map, log=log, citas=citas)
 
 
-def _top(sub, col):
-    if not len(sub):
-        return ("—", 0)
-    vc = sub[col].value_counts()
-    return (str(vc.index[0]), int(vc.iloc[0]))
-
-
-def _tabla_resumen(E, ini, con_maestro, extra=()):
-    filas = [
-        ("Atenciones SM a saco roto (no tributan)", len(E)),
-        ("  · funcionarios involucrados", E["profesional"].nunique() if len(E) else 0),
-        ("  · actividades distintas mal usadas", E["actividad"].nunique() if len(E) else 0),
-        ("  · pacientes afectados (RUN distintos)", E["run"].nunique() if len(E) else 0),
-    ]
-    if con_maestro and len(E):     # desglose por a-dónde-sí-iba (NUM REM del Maestro)
-        for rem, n in E["num_rem"].value_counts().items():
-            filas.append((f"  · a {rem}", int(n)))
-    filas += list(extra)
-    df = pd.DataFrame(filas, columns=["Indicador", "Valor"])
-    df.attrs["mes"] = f"{ini:%Y-%m}"
-    return df
-
-
-def _por_actividad(E):
-    """Una fila por (ACTIVIDAD, NUM REM): cuántas veces, cuántos funcionarios, cuántos
-    pacientes. Ordena por frecuencia (lo más rentable de corregir arriba)."""
-    cols = ["Actividad registrada", "NUM REM", "N atenciones", "N funcionarios", "N pacientes"]
-    if not len(E):
-        return pd.DataFrame(columns=cols)
-    g = (E.groupby(["actividad", "num_rem"])
-          .agg(**{"N atenciones": ("run", "size"),
-                  "N funcionarios": ("profesional", "nunique"),
-                  "N pacientes": ("run", "nunique")})
-          .reset_index()
-          .rename(columns={"actividad": "Actividad registrada", "num_rem": "NUM REM"})
-          .sort_values("N atenciones", ascending=False, ignore_index=True))
-    return g[cols]
-
-
-def _por_funcionario(E):
-    """Una fila por FUNCIONARIO: cuántas atenciones a saco roto y qué actividad más
-    repite. Ordena por N (a quién conviene avisar primero)."""
-    cols = ["Funcionario", "Estamento", "N a saco roto", "Actividad más repetida", "N pacientes"]
-    if not len(E):
-        return pd.DataFrame(columns=cols)
-    filas = []
-    for prof, s in E.groupby("profesional"):
-        est = s["estamento"].mode()
-        top = s["actividad"].value_counts()
-        filas.append({
-            "Funcionario": prof,
-            "Estamento": (str(est.iloc[0]) if len(est) else ""),
-            "N a saco roto": len(s),
-            "Actividad más repetida": str(top.index[0]),
-            "N pacientes": s["run"].nunique(),
-        })
-    return pd.DataFrame(filas).sort_values("N a saco roto", ascending=False, ignore_index=True)
-
-
-_COL_POR_MES = ("Atenciones a saco roto (los DISTINTOS de TP_Resumen/Por_Funcionario "
-               "NO se suman entre meses: ver esa hoja para el período completo)")
-
-
-def _tabla_por_mes(E, meses):
-    """Hoja `Por_Mes` (auditoría, docs/rango_meses_plan.md §4.3): conteo de ATENCIONES
-    a saco roto por mes (columna `fecha` de `E`). La advertencia de que los
-    funcionarios/pacientes DISTINTOS no se pueden sumar entre columnas va en el propio
-    encabezado de la columna (no hay otra fila para ponerla: `escribir()` solo hace
-    `to_excel`)."""
-    filas = []
-    for y, m in meses:
-        ini, fin = _rango_mes((y, m))
-        n = int(((E["fecha"] >= ini) & (E["fecha"] <= fin)).sum())
-        filas.append({"Mes": f"{y:04d}-{m:02d}", _COL_POR_MES: n})
-    return pd.DataFrame(filas)
-
-
-def procesar(ada, maestro=None, mes=None, log=print, d=None, dfm=None):
+def procesar(ada, maestro=None, mes=None, log=print, d=None, dfm=None, citas=None, dfc=None):
     """Standalone: carga el ADA (+ Maestro opcional) y analiza. `ada` = ruta o lista.
     `maestro` = 'Maestro de Actividades' (opcional; sin él, todo por heurística).
-    `mes` = (año, mes) o None (mes anterior). `d` = ADA ya cargado (para leer el ADA
-    UNA sola vez cuando lo comparte con el módulo de actividades), y `dfm` = el Maestro
-    ya cargado, su gemelo: el Maestro completo de RAYEN son 8,6 MB y ~12 s de parseo, y
-    la GUI ya lo tiene que abrir ANTES de escribir nada para poder preguntar «¿seguir sin
-    él?» si no sirve (ronda 12: lo abría, botaba el resultado, y acá se abría de nuevo).
-
-    Caso particular de UN solo mes de `procesar_rango` (docs/rango_meses_plan.md)."""
+    `mes` = (año, mes) o None (mes anterior). `d`/`dfm` = ADA / Maestro ya cargados
+    (ver `motor.procesar_rango`). `citas`/`dfc` = 'Citas por Estado' (opcional: agenda
+    vs actividad). Caso particular de UN solo mes de `procesar_rango`."""
     m = mes if mes is not None else mes_anterior()
-    return procesar_rango(ada, maestro=maestro, meses=[m], log=log, d=d, dfm=dfm)
+    return procesar_rango(ada, maestro=maestro, meses=[m], log=log, d=d, dfm=dfm,
+                          citas=citas, dfc=dfc)
 
 
-def procesar_rango(ada, maestro=None, meses=None, log=print, d=None, dfm=None):
-    """Como `procesar`, pero para un RANGO de meses (docs/rango_meses_plan.md §4.3).
-    A diferencia de SM Actividades, acá NO hay reglas ancladas al mes (`analizar` es por
-    atención, `auditar_atenciones` también): filtrar por el RANGO ENTERO es equivalente
-    a concatenar mensuales, y es justo lo que da bien los DISTINTOS (`nunique` de
-    TP_Resumen / Por_Actividad / Por_Funcionario, §3 del plan). El fail loud sigue
-    siendo POR MES (`rem_utils.exigir_cada_mes`): filtrar solo por [ini, fin] del rango
-    entero únicamente falla si el rango COMPLETO queda vacío, y un mes vacío en el medio
-    pasaría callado. Con un solo mes, el resultado es igual al de `procesar(mes=meses[0])`
-    (sin la hoja `Por_Mes`)."""
-    from pathlib import Path
-    d = cargar_atenciones(ada, log=log) if d is None else d
-    rem_map = None
-    if maestro is not None:
-        dfm = cargar_maestro(maestro) if dfm is None else dfm
-        rem_map = maestro_rem_map(dfm)
-        log(f"[tp] Maestro: {len(rem_map)} actividades clasificadas por RAYEN")
-    span = (f"{d['FECHA'].min():%Y-%m-%d}..{d['FECHA'].max():%Y-%m-%d}"
-            if d["FECHA"].notna().any() else "sin fechas")
-    log(f"[tp] ADA: {len(d)} atenciones ({span})")
-    exigir_cada_mes(d, meses, "el ADA (Atenciones Diarias Ambulatorias)")
-    ini, _ = _rango_mes(meses[0])
-    _, fin = _rango_mes(meses[-1])
-    E = analizar(d, ini, fin, rem_map=rem_map, log=log)
-    if maestro is None:
-        E.attrs["avisos"].append((
-            "Clasificacion de trabajo perdido", "HEURISTICA",
-            "sin 'Maestro de Actividades' -> clasificacion por heuristica (menos "
-            "precisa que el Maestro)",
-            "Cargar el Maestro de Actividades, o dejar el slim embebido en el exe"))
-    if len(meses) > 1:
-        E.attrs["tablas"]["Por_Mes"] = _tabla_por_mes(E, meses)
-    fuentes = [Path(p).name for p in (ada if isinstance(ada, (list, tuple)) else [ada])]
-    if maestro is not None:
-        fuentes.append(Path(maestro).name)
-    E.attrs["fuentes"] = fuentes
-    E.attrs["mes"] = etiqueta_periodo(meses) if len(meses) > 1 else meses[0]
-    return E
+def procesar_rango(ada, maestro=None, meses=None, log=print, d=None, dfm=None,
+                   citas=None, dfc=None):
+    return motor.procesar_rango(CONFIG, ada, maestro=maestro, meses=meses, log=log,
+                                d=d, dfm=dfm, citas=citas, dfc=dfc)
 
 
-def escribir(E, salida):
-    """Escribe el reporte de trabajo perdido (resumen + vistas + detalle auditable)."""
-    from programas import cobertura
-    tablas = E.attrs.get("tablas", {})
-    contexto = {"mes": E.attrs.get("mes"), "archivos": E.attrs.get("fuentes")}
-    with pd.ExcelWriter(salida) as xw:
-        cobertura.escribir_hoja(xw.book, "sm_trabajo_perdido", contexto,
-                                avisos=E.attrs.get("avisos", ()))
-        for nombre, df in tablas.items():
-            df.to_excel(xw, index=False, sheet_name=nombre[:31])
-        det = E[[c for c in _DET_COLS if c in E.columns]].sort_values(
-            ["num_rem", "profesional", "fecha"])
-        det.to_excel(xw, index=False, sheet_name="TP_Detalle")
-    return str(salida)
+escribir = motor.escribir
 
 
 # -- Descriptor para el registro (lo consume autorem.py) --

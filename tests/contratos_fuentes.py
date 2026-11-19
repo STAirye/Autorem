@@ -336,6 +336,13 @@ def _atenciones(ruta):
     return filtrar_mes(cargar_atenciones(ruta, log=_q), ini, fin, "el export de atenciones")
 
 
+def _citas(ruta):
+    """Lo que hace el Trabajo Perdido con las Citas por Estado: cargarlas y filtrar el mes."""
+    from programas.rem_utils import _rango_mes, cargar_citas, filtrar_mes
+    ini, fin = _rango_mes(MES)
+    return filtrar_mes(cargar_citas(ruta, log=_q), ini, fin, "el export de Citas por Estado")
+
+
 def _ru():
     import programas.rem_utils as ru
     return ru
@@ -445,6 +452,19 @@ CONTRATOS = [
               "Detalle de Condiciones Crónicas (Diagnósticos)": "Asma Moderada"},
         criticas=("RUT", "Detalle de Condiciones Crónicas (Diagnósticos)"),
         clave=("RUT",),
+    ),
+    Contrato(
+        id="rem_utils.cargar_citas",
+        cubre=("programas/rem_utils.py::cargar_citas",),
+        llamar=_citas,
+        ref="Citas_por_Estado_iris.xlsx",
+        fila={"NUMERO TIPO IDENTIFICACION": RUT, "FECHA CITA": "05/08/2026",
+              "FECHA INICIO ATENCION": "05/08/2026", "TIPO ATENCION": "Control Salud Mental",
+              "INSTRUMENTO": "Psicólogo(a)"},
+        criticas=("NUMERO TIPO IDENTIFICACION", "FECHA CITA", "FECHA INICIO ATENCION",
+                  "TIPO ATENCION", "INSTRUMENTO"),
+        clave=("NUMERO TIPO IDENTIFICACION", "FECHA INICIO ATENCION", "TIPO ATENCION"),
+        fechas=("FECHA CITA",),
     ),
     Contrato(
         id="a23 Seccion H (NSP)",

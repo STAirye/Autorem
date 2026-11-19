@@ -515,7 +515,7 @@ def test_resolver_ctx_arma_meses_del_rango_para_sm():
     # con un messagebox.showwarning REAL (no mockeado en este test) que se queda
     # esperando un click que nunca llega -- el hang que cazó la 1ª versión de este test.
     getters = {"ada": lambda: [str(ada)], "grupal": lambda: [str(grupal)], "inscritos": lambda: "",
-              "multiprofesional": lambda: "", "maestro": lambda: "",
+              "multiprofesional": lambda: "", "maestro": lambda: "", "citas": lambda: "",
               "a03": lambda: {"incluir": False, "instrumentos": {}}}
     pantalla = dict(pantalla, extras=[])   # sin extras: no necesitamos Dotacion/A03 aca
     ctx = _resolver_ctx(pantalla, getters, None, lambda: str(_TMP),

@@ -19,6 +19,7 @@ Se carga al trabajar en `programas/`. Los `§N` son las anclas del [CLAUDE.md ra
 | `estamentos.py` | **Funcionario → Estamento** para el formato Admin (que no trae estamento), desde el reporte «Utilización de Cupos». Caché persistente `~/.autorem/estamentos.json` + merge con el reporte fresco (gana el fresco) + failsafe: resolver a mano o ignorar. |
 | `dotacion.py` | **Funcionarios EXTERNOS** (hoy la sala AIDIA). Gemelo de `estamentos`. Tri-estado `interno`/`externo`/`desconocido`: un desconocido **cuenta** al REM, pero se reporta siempre. `~/.autorem/dotacion.json` con `funcionarios` (clasificación global) y `omitidos` (por módulo). Plan: [docs/dotacion_externos_plan.md](../docs/dotacion_externos_plan.md). |
 | `poblacion.py` | **Tabla «Ferrada» por RUN** (port del DAX). Un motor único `_estado_dx` para los 28 dx/factores, `¿Ingresado?`, `¿Activo 12m?`, rescate, `¿Pertenece?` en sus dos versiones. `exigir_medico=False` solo para `Brecha_Medico`. |
+| `trabajo_perdido.py` | **Motor GENÉRICO del Trabajo Perdido** (2.1.0). `ConfigTP` por programa (red, `tributa_rem`, heurística, exclusiones, auditorías, `agenda`), `analizar`, `procesar_rango`, `escribir`, y **agenda vs actividad**: `cruzar_agenda` (Citas por Estado × A/D/A por RUN + día + estamento; 0 calces = `cruce_vacio`) y `tablas_agenda` (`Agenda_vs_Actividad`, `Agenda_Descalce`). La config SM vive en `modulos/rem_sm_trabajo_perdido.py`. Plan: [docs/trabajo_perdido_generico_plan.md](../docs/trabajo_perdido_generico_plan.md). |
 | `cobertura.py` | **Hoja LEEME** (primera hoja de cada salida): qué casillas NO cubre el módulo y por qué (`MANUAL` / `FUERA DE ALCANCE` / `OMITIDO` / `PENDIENTE` / `EN VALIDACION` / `SIN REGISTRO`) + los `avisos` de esa corrida (`.attrs['avisos']`). `tests/test_cobertura.py` falla si un módulo nuevo no tiene su entrada. |
 | `catalogos.py` | **Catálogos DEIS** (§14). |
 
@@ -42,8 +43,8 @@ clave presente pero vacía en todas las filas** (`no_vacias`, ronda 12: da el mi
 callado que la ausente, y escrita a mano sobre el DataFrame concatenado dejaba pasar el
 archivo malo escondido detrás de uno bueno).
 
-- **Enganchado en:** ADA del SM, grupal, atenciones del A23, NSP y el ADA del Trabajo
-  Perdido. Las opcionales **también fallan**: cargarlas fue decisión del usuario. Desde la
+- **Enganchado en:** ADA del SM, grupal, atenciones del A23, NSP, el ADA del Trabajo
+  Perdido y sus **Citas por Estado** (`cargar_citas`, opcional). Las opcionales **también fallan**: cargarlas fue decisión del usuario. Desde la
   ronda 11 fallan como `rem_utils.OpcionalInvalido` (con `with opcional("<param>")`), y la
   GUI pregunta «¿continuar sin él?» (`runner.sin_opcional`): si sí, re-corre sin ese
   archivo y la LEEME lo dice (`OMITIDO`). Nunca seguir callado sin él.
