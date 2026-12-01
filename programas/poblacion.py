@@ -224,9 +224,10 @@ COLUMNAS_SALIDA = COL_IDENTIDAD + COL_ACTIVIDAD + _col_dx()
 # ======================================================================
 # Input 1 — Informe Inscritos y Adscritos (snapshot, IRIS)
 # ======================================================================
-# `MAPA_INSCRITOS` vive en rem_utils desde la ronda 12: el mismo export lo lee
-# `rem_utils.trans_map` (flag TRANS del SM), que resolvía las mismas columnas por su
-# cuenta -- dos mapas para una planilla es una guarda que hay que escribir dos veces.
+# `MAPA_INSCRITOS` vive en rem_utils desde la ronda 12: el viejo `trans_map` (flag
+# TRANS del SM) resolvía las mismas columnas por su cuenta -- dos mapas para una
+# planilla es una guarda que hay que escribir dos veces. Desde 2.1.2 el SM lee el
+# Inscritos por ACA y saca el TRANS con `rem_utils.trans_por_run`.
 
 
 def cargar_inscritos(entrada, log=print):

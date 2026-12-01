@@ -50,7 +50,7 @@ import pandas as pd
 from programas.rem_utils import (norm, edad_anios, cargar_atenciones, cargar_canonico,
                                  resolver_columnas, contiene_todos as _all,
                                  contiene_alguno as _any,
-                                 marcar_demografia, gestante_runs, trans_de, clave_run,
+                                 marcar_demografia, gestante_runs, trans_por_run, clave_run,
                                  demografia_por_run,
                                  atenid_multiprofesional, _rango_mes, filtrar_mes, opcional,
                                  grid as _grid, _mujer, _hombre, _band_idx, _isum,
@@ -601,8 +601,7 @@ def _cargar(ada, grupal=None, inscritos=None, multiprofesional=None, log=print, 
                     "No reconozco el 'Informe Inscritos y Adscritos': no encuentro la columna "
                     "GENERO.\n\n¿Está modificado o es otro reporte? Cárgalo tal como sale de "
                     "RAYEN/IRIS, sin editar.")
-            tmap = {r: t for r, s, g in zip(insc["RUN"], insc["SEXO"], insc["GENERO"])
-                    if (t := trans_de(s, g))}
+            tmap = trans_por_run(insc)   # clave = clave_run (M3)
     multi = set()
     if multiprofesional is not None:
         with opcional("multiprofesional"):   # invalido: la GUI pregunta si seguir sin el
@@ -634,7 +633,7 @@ def _cargar(ada, grupal=None, inscritos=None, multiprofesional=None, log=print, 
     # dem_gestante, que SÍ depende del mes y se calcula por mes en `_eventos_mes`,
     # sin pisar `d`).
     if tmap is not None:
-        gen = d["RUN"].map(tmap)                       # M/F/X por RUN (NaN si no TRANS)
+        gen = d["RUN"].map(clave_run).map(tmap)        # M/F/X por RUN (NaN si no TRANS)
         d["dem_trans_m"] = gen.eq("M")
         d["dem_trans_f"] = gen.eq("F")
         if not tmap:

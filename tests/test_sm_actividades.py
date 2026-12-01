@@ -313,7 +313,7 @@ def test_gestante_flag():
 
 
 def test_trans_inscritos_modificado():
-    """Inscritos SIN columna GÉNERO (archivo modificado/otro reporte): trans_map levanta
+    """Inscritos SIN columna GÉNERO (archivo modificado/otro reporte): la carga levanta
     ArchivoInvalido (ronda 12: era un ValueError pelado, y `opcional()` tenia que atrapar
     ValueError para convertirlo -- o sea que cualquier bug de codigo dentro del bloque se
     presentaba como «tu archivo opcional no sirve»). Ronda 11 (decision del autor):
@@ -360,6 +360,18 @@ def _cell_row(tabla, col_key, col_val):
 
 
 # -- TRANS: selección explícita en GÉNERO del padrón de Inscritos, split M/F --
+def test_trans_cruza_por_clave_run():
+    """El flag TRANS cruzaba el Inscritos con el ADA por el RUN CRUDO: con puntos en
+    una fuente y sin puntos en la otra, la persona perdía el flag callada (auditoría
+    2026-12-01, M3). Ahora las dos puntas van por `clave_run`."""
+    ins = _mk_inscritos([{"NUMERO TIPO IDENTIFICACION": "11.111.111-1", "SEXO": "Mujer",
+                          "GENERO": "Transgénero Masculino"}])
+    ada = _mk_ada([{"run": "11111111-1", "id": "1", "fecha": date(2026, 7, 3),
+                    "act": "Controles Salud Mental  ;", "instr": "Médico", "edad": 30}])
+    E = sm.procesar(ada, inscritos=ins, mes=(2026, 7), log=_quiet, dotacion_tabla=_SIN_DOTACION)
+    assert _a06_tot(E.attrs["tablas"]["A06_Controles"], "TRANS Masculino") == 1
+
+
 def test_trans_flag():
     ins = _mk_inscritos([
         {"NUMERO TIPO IDENTIFICACION": "T", "SEXO": "Mujer", "GENERO": "Transgénero Masculino"},

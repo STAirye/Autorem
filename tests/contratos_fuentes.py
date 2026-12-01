@@ -546,15 +546,6 @@ CONTRATOS = [
         multiarchivo=True,
     ),
     Contrato(
-        id="rem_utils.trans_map",
-        cubre=("programas/rem_utils.py::trans_map",),
-        llamar=lambda r: _ru().trans_map(r),
-        ref="Informe_Inscritos__Adscritos_heads.xlsx",
-        fila={"NUMERO TIPO IDENTIFICACION": RUT, "SEXO": "Mujer", "GENERO": "Masculino"},
-        criticas=("NUMERO TIPO IDENTIFICACION", "SEXO", "GENERO"),
-        clave=("NUMERO TIPO IDENTIFICACION",),
-    ),
-    Contrato(
         id="rem_utils.atenid_multiprofesional",
         cubre=("programas/rem_utils.py::atenid_multiprofesional",),
         llamar=lambda r: _ru().atenid_multiprofesional(r),

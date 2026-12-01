@@ -84,7 +84,7 @@ class OpcionalInvalido(ArchivoInvalido):
 
 @contextlib.contextmanager
 def opcional(entrada):
-    """`with opcional("inscritos"): tmap = trans_map(ruta)` -> un ArchivoInvalido del
+    """`with opcional("inscritos"): insc = cargar_inscritos(ruta)` -> un ArchivoInvalido del
     bloque sale como OpcionalInvalido(entrada).
 
     SOLO ArchivoInvalido (ronda 12). Hasta 1.9.17 tambien atrapaba ValueError, porque
@@ -968,9 +968,9 @@ def cargar_citas(entrada, log=print):
 
 
 # -- Informe Inscritos y Adscritos (IRIS: padrón del centro, snapshot) ----
-# Compartido: lo leen `trans_map` (flag TRANS del SM) y `poblacion.cargar_inscritos`
-# (base de la tabla Ferrada). Vivía en poblacion.py y trans_map resolvía las mismas
-# columnas por su cuenta (ronda 12).
+# Lo lee `poblacion.cargar_inscritos` (base de la tabla Ferrada y, via `trans_por_run`,
+# flag TRANS del SM). Vivía en poblacion.py y el viejo trans_map resolvía las mismas
+# columnas por su cuenta (ronda 12); desde 2.1.2 la lectura es una sola.
 MAPA_INSCRITOS = {
     "RUN":          [("exact", "NUMERO TIPO IDENTIFICACION"), ("exact", "RUN")],
     "TIPOID":       ("exact", "TIPO IDENTIFICACION"),
@@ -1379,28 +1379,25 @@ def trans_de(sexo, genero):
     return None
 
 
-def trans_map(entrada):
-    """Lee el 'Informe Inscritos y Adscritos' -> dict RUN -> 'M' | 'F' | 'X' para
-    personas TRANS segun `trans_de` (explicita por GENERO + implicita sexo/genero).
-    La direccion (M/F) alimenta el split TRANS Masculino/Femenina del template.
-    Archivo ENORME (toda la poblacion del CESFAM) -> se carga solo si el usuario lo
-    aporta. SEXO es obligatorio igual que GENERO: sin el, la via implicita se
-    perderia en silencio.
+def trans_por_run(insc):
+    """Inscritos YA cargado (`poblacion.cargar_inscritos`, con RUN/SEXO/GENERO) ->
+    dict `clave_run(RUN)` -> 'M' | 'F' | 'X' para personas TRANS segun `trans_de`
+    (explicita por GENERO + implicita sexo/genero). La direccion (M/F) alimenta el split
+    TRANS Masculino/Femenina del template. Quien busca, busca con `clave_run` tambien.
 
-    Por `cargar_canonico` y con `MAPA_INSCRITOS` (ronda 12): es el MISMO export que lee
-    `poblacion.cargar_inscritos`, y tenia su propia resolucion de columnas a mano, sus
-    propias guardas y sus propios ValueError -- o sea que cada guarda nueva habia que
-    acordarse de escribirla dos veces, y un .xls disfrazado no llegaba como
-    ArchivoInvalido (la GUI no podia preguntar «¿seguir sin el?»)."""
-    d, _col = cargar_canonico(entrada, lambda h: resolver_columnas(h, MAPA_INSCRITOS),
-                              requeridas=("RUN", "SEXO", "GENERO"), no_vacias=("RUN",))
+    Hasta 2.1.1 esto era `trans_map(entrada)`, que leia el archivo por su cuenta y no lo
+    llamaba nadie: el SM lo reimplementaba inline sobre el Inscritos ya cargado, con el
+    RUN CRUDO como clave -- un RUN con otro formato en el ADA ('11.111.111-1' vs
+    '11111111-1') perdia el flag callado (auditoria 2026-12-01, M3). Una sola funcion,
+    y la LECTURA es una sola tambien: `cargar_inscritos`."""
     out = {}
-    for run, sexo, genero in zip(d["RUN"], d["SEXO"], d["GENERO"]):
-        if norm(run) == "":
+    for run, sexo, genero in zip(insc["RUN"], insc["SEXO"], insc["GENERO"]):
+        k = clave_run(run)
+        if k == "":
             continue
         t = trans_de(sexo, genero)
         if t:
-            out[str(run).strip()] = t
+            out[k] = t
     return out
 
 
@@ -1467,7 +1464,7 @@ def atenid_multiprofesional(entrada):
     Multiprofesional': la columna 'Multiprofesional-1' no vacía = tuvo >=1 profesional
     adicional. Sirve para marcar composición (Un Profesional vs Dos o Más). Opcional:
     sin este reporte, todo se asume mono-profesional. Por `cargar_canonico` desde la
-    ronda 12 (ver `trans_map`)."""
+    ronda 12 (ver `opcional`)."""
     d, _col = cargar_canonico(entrada, lambda h: resolver_columnas(h, MAPA_MULTIPROF),
                               requeridas=("ATENID", "MULTI1"), no_vacias=("ATENID",))
     return {str(a).strip() for a, m in zip(d["ATENID"], d["MULTI1"])
