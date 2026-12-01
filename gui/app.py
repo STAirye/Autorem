@@ -539,15 +539,26 @@ class App(ctk.CTk):
         vive dentro de su propio canvas, y no cambiaba nada de lo que se ve. Sin pila no
         hay orden que equivocar."""
         if pantalla_id not in self._frames:
-            especial = next((c for pid, _t, c, _pos in PAGINAS_ESPECIALES
-                             if pid == pantalla_id), None)
-            if especial is not None:
-                frame = ctk.CTkScrollableFrame(self.contenedor)
-                especial(frame, self)   # sin grid: lo hace el bucle de abajo
-                self._frames[pantalla_id] = frame
-            else:
-                pantalla = next(p for p in self.registro if p["id"] == pantalla_id)
-                self._frames[pantalla_id] = self._construir_pagina(pantalla)
+            # Guardado como `_precargar_tick`: esto es un callback de Tk (sidebar), y una
+            # excepcion ahi es INVISIBLE en el exe --windowed -- la pagina no aparecia y
+            # el click fallaba callado para siempre (auditoria 2026-12-01, M11). El
+            # frame a medias no se cachea: el proximo click reintenta y vuelve a avisar.
+            frame = None
+            try:
+                especial = next((c for pid, _t, c, _pos in PAGINAS_ESPECIALES
+                                 if pid == pantalla_id), None)
+                if especial is not None:
+                    frame = ctk.CTkScrollableFrame(self.contenedor)
+                    especial(frame, self)   # sin grid: lo hace el bucle de abajo
+                else:
+                    pantalla = next(p for p in self.registro if p["id"] == pantalla_id)
+                    frame = self._construir_pagina(pantalla)
+            except Exception as e:   # noqa: BLE001
+                if frame is not None:
+                    frame.destroy()
+                runner.error_inesperado(e, print, messagebox)
+                return
+            self._frames[pantalla_id] = frame
         for pid, frame in self._frames.items():
             if pid == pantalla_id:
                 frame.grid(row=0, column=0, sticky="nsew")

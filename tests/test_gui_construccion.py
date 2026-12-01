@@ -905,6 +905,30 @@ def test_revisar_dotacion_no_revierte_lo_que_guardo_otra_ventana():
         _cerrar(app)
 
 
+def test_pagina_que_falla_al_construirse_avisa_y_no_queda_cacheada():
+    """`mostrar` es un callback de Tk: sin guarda, una pagina que revienta al
+    construirse no aparecia y el exe --windowed no decia nada (auditoria 2026-12-01,
+    M11). Ahora avisa (error inesperado) y el siguiente click reintenta."""
+    if SIN_DISPLAY:
+        return
+    import gui.app as appmod
+    from gui.app import App
+    pantalla = {"id": "prueba", "programa": "Respiratorio", "titulo": "Prueba",
+                "estado": "estable", "inputs": [], "mes": False, "carpeta_salida": False,
+                "correr": lambda ctx, log: "ok", "resumen": lambda res: "Listo."}
+    errores, previo = [], appmod.messagebox.showerror
+    app = App(registro=[pantalla], precargar=False)
+    try:
+        appmod.messagebox.showerror = lambda t, m, **k: errores.append(m)
+        app._construir_pagina = lambda p: 1 / 0
+        app.mostrar("prueba")
+        assert errores, "la falla al construir la pagina no se mostro"
+        assert "prueba" not in app._frames
+    finally:
+        appmod.messagebox.showerror = previo
+        _cerrar(app)
+
+
 def test_precargar_dotacion_no_revierte_y_guarda_los_nuevos():
     """Mismo caso por el dialogo de «Precargar» (todos los del mes, clasificados o
     no), con un nombre NUEVO sin tick: ese si se guarda, como interno."""
