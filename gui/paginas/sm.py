@@ -187,20 +187,22 @@ def bloque_cuestionarios(frame, pagina):
         else:
             caja.pack_forget()
 
-    slots = {
-        "PSC": widgets.fila_archivos(caja, "PSC (padres, 5-9):", "Cuestionario para Padres PSC"),
-        "PSC-Y": widgets.fila_archivos(caja, "PSC-Y (10-14):", "Cuestionario para Adolescentes (PSC-Y)"),
-        "GHQ-12": widgets.fila_archivos(caja, "GHQ-12 (Goldberg, 15+):", "Cuestionario de Salud de Goldberg"),
-    }
+    # UN archivo por instrumento (`screening.procesar_unificado` recibe una ruta por
+    # cada uno): fila SINGULAR. Hasta 2.1.1 eran filas multiples y se usaba `[0]`: un
+    # ctrl-click con dos exports descartaba el segundo callado y la D.3 salia
+    # subcontada (auditoria 2026-12-01, M10; la ronda 7 ya lo habia arreglado en los
+    # opcionales, estos tres se escaparon por armarse a mano en un extra).
+    slots = {}
+    for inst, etiqueta, titulo in (
+            ("PSC", "PSC (padres, 5-9):", "Cuestionario para Padres PSC"),
+            ("PSC-Y", "PSC-Y (10-14):", "Cuestionario para Adolescentes (PSC-Y)"),
+            ("GHQ-12", "GHQ-12 (Goldberg, 15+):", "Cuestionario de Salud de Goldberg")):
+        slots[inst] = ctk.StringVar()
+        widgets.fila_archivo(caja, slots[inst], titulo, etiqueta=etiqueta)
     get_est_ruta = dialogos.bloque_estamentos(caja)
 
     def get_instrumentos():
-        out = {}
-        for inst, getf in slots.items():
-            fs = getf()
-            if fs:
-                out[inst] = fs[0]
-        return out
+        return {inst: r for inst, var in slots.items() if (r := runner.limpiar_ruta(var.get()))}
 
     def get():
         return {"incluir": var_incluir.get(), "instrumentos": get_instrumentos(),
