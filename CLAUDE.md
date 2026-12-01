@@ -99,7 +99,7 @@ que Claude Code carga solo cuando trabaja con archivos de esa carpeta. Los `§N`
 
 ## 2. Estado actual del repo
 
-Versión **2.1.1** (§9). **420 tests.**
+Versión **2.1.1** (§9). **421 tests.**
 
 **Qué es compartido y qué es modular:**
 - **Compartido — `programas/`:** primitivas (`rem_utils`), eje de formato IRIS/Admin
@@ -315,15 +315,16 @@ semilla de Cardiovascular, SSyR y Dependencia es esa misma spec.
 
 - **Simplificación: lo que quedó de la ronda 2.0.11** (17ª pasada, ángulo simplificación
   y reuso sobre el codebase completo). Los cuatro de cabecera se arreglaron en esa
-  versión (ver [CHANGELOG](CHANGELOG.md)); estos diez siguen abiertos. Ninguno cambia un
+  versión (ver [CHANGELOG](CHANGELOG.md)); estos nueve siguen abiertos. Ninguno cambia un
   número: son duplicaciones que **se van a separar** cuando alguien toque una de las dos
-  copias. Van juntos acá para no volver a buscarlos:
+  copias. (Eran diez: `¿Originario o Migrante?` SÍ cambiaba un número -- CHILENO salía
+  Migrante en Ferrada -- y se cerró en 2.1.2, auditoría M15.) Van juntos acá para no
+  volver a buscarlos:
 
   | Qué | Dónde |
   |---|---|
   | «basenames de uno-o-varios inputs» escrito inline 6 veces en 4 módulos, y `rescate._nombres` ya ES ese helper (con la guarda de DataFrame que a los otros les falta) | `a23:174,177` · `sm_actividades:501,503` · `trabajo_perdido:372` · mover `_nombres` a `rem_utils` |
   | Edad desde FNAC calculada de **tres** formas (dos con `// 365.25`, una con `.apply` fila a fila); las tres tienen que dar lo mismo, porque una llena la Sección G y otra decide las bandas del P6 | `a23._edad` · `a23._seccion_g` · `poblacion:900` -> un `rem_utils.edad_al()` |
-  | `¿Originario o Migrante?` — MISMA columna de salida, MISMOS tres valores, dos reglas distintas: `contains("CHILEN")` vs `== "CHILENA"`. Una nacionalidad `CHILENO` sale chileno en el A23 y **Migrante** en Ferrada | `a23._origen:345` vs `poblacion:906-911` |
   | `runs_fr` se arma con un bucle y se vuelve a armar 30 líneas después con `set().union(*[...])`: dos ortografías de la misma unión, la segunda pisa a la primera | `rem_sp_p6_poblacion:615-618` y `:648` |
   | Cuatro nombres para los dos valores de `_rango_mes` (`fin` muerto tras la línea que lo aliasa; `mes_ini`/`mes_fin` con un uso cada uno) | `poblacion.construir_poblacion:851` |
   | El `span` de fechas con su guarda contra NaT, copiado idéntico 4 veces (la guarda es lo que se olvida en la 5ª copia) | `a23:155` · `sm_actividades:533` · `trabajo_perdido:361` · `poblacion:409` |

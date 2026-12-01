@@ -63,7 +63,7 @@ import pandas as pd
 
 from programas.rem_utils import (
     norm, fecha_col, cargar_atenciones, cargar_canonico, MAPA_INSCRITOS,
-    resolver_columnas, contiene_alguno, gestante_runs, PUEBLO_VACIO,
+    resolver_columnas, contiene_alguno, gestante_runs, originario_o_migrante,
     ArchivoInvalido, filas_xlsx,
     buscar_col, num_pregunta, encontrar_fila_encabezado, _rango_mes, es_medico,
 )
@@ -907,12 +907,7 @@ def construir_poblacion(inscritos, formulario_sm, ada, mes=None, log=print,
 
     # -- Pueblo Originario / Migrante (norm-based; más robusto que el literal del DAX) --
     P["Pueblo Originario"] = P["PUEBLO"]
-    nac_n = P["NACIONALIDAD"].map(norm)
-    pueblo_n = P["PUEBLO"].map(norm)
-    es_migrante = ~nac_n.isin({"", "CHILENA", "DESCONOCIDO", "DESCONOCIDA"})
-    es_originario = (nac_n == "CHILENA") & (~pueblo_n.isin(PUEBLO_VACIO))
-    P["¿Originario o Migrante?"] = np.select([es_migrante, es_originario],
-                                             ["Migrante", "Originario"], default="NO")
+    P["¿Originario o Migrante?"] = originario_o_migrante(P["NACIONALIDAD"], P["PUEBLO"])
 
     # -- PROTECCION NIÑEZ (SENAME / Mejor Niñez, desde ALERTAS ADMINISTRATIVAS) --
     alertas_n = P["ALERTAS"].map(norm)

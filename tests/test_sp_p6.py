@@ -329,6 +329,17 @@ def test_paramedico_no_es_medico():
     assert list(pob._instr_medico(pd.DataFrame({"INSTR_n": s}))) == esperado
 
 
+def test_originario_o_migrante_una_sola_regla():
+    """A23 y Ferrada usan la MISMA regla (auditoría 2026-12-01, M15): CHILENO y
+    CHILENA son chilenos; vacío/desconocido no es migrante."""
+    import pandas as pd
+    from programas.rem_utils import originario_o_migrante
+    nac = pd.Series(["Chilena", "CHILENO", "Chilena", "Peruana", "", "Desconocida"])
+    pue = pd.Series(["Mapuche", "", "Ninguno", "", "Aymara", ""])
+    assert list(originario_o_migrante(nac, pue)) == [
+        "Originario", "NO", "NO", "Migrante", "NO", "NO"]
+
+
 def test_la_mascara_cacheada_aguanta_que_el_llamador_la_pise():
     """`serie &= otra` en pandas MUTA la serie en su lugar (no es como un int). Una memo
     que entregue el objeto cacheado queda a merced del primer llamador que lo use como

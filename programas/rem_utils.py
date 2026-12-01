@@ -1308,6 +1308,25 @@ PUEBLO_VACIO = {"", "NO", "NINGUNO", "NINGUNA", "NO APLICA", "SIN INFORMACION",
                 "N/A", "NO SABE", "NO CONTESTA", "NO INFORMADO"}
 _PUEBLO_VACIO = PUEBLO_VACIO   # alias retrocompat (uso interno histórico)
 
+NACION_DESCONOCIDA = {"", "DESCONOCIDO", "DESCONOCIDA"}
+
+
+def originario_o_migrante(nacion, pueblo):
+    """Columna `¿Originario o Migrante?` ('Migrante' / 'Originario' / 'NO') desde las
+    Series NACIONALIDAD y PUEBLO (crudas). Chileno = contiene CHILEN (CHILENA y CHILENO:
+    IRIS/RAYEN hoy bajan 'Chilena', pero un export creativo no puede convertir a un
+    chileno en migrante). FUENTE UNICA para el A23 y la tabla Ferrada: hasta 2.1.1 eran
+    dos reglas (`contains` vs `== "CHILENA"`) y el mismo dato daba Migrante en una y
+    chileno en la otra (auditoria 2026-12-01, M15)."""
+    import numpy as np
+    import pandas as pd
+    nac, pue = nacion.map(norm), pueblo.map(norm)
+    chileno = nac.str.contains("CHILEN", regex=False, na=False)
+    migrante = ~chileno & ~nac.isin(NACION_DESCONOCIDA)
+    originario = chileno & ~pue.isin(PUEBLO_VACIO)
+    return pd.Series(np.select([migrante, originario], ["Migrante", "Originario"],
+                               default="NO"), index=nacion.index)
+
 # Subcadenas de ALERTAS ADMINISTRATIVAS (formato norm()) que prenden cada flag. Fuente
 # ÚNICA: la usan marcar_demografia (ADA) y demografia_por_run (Inscritos -> grupal).
 ALERTAS_DEM = {"dem_migrante": ("MIGRANTE",), "dem_sename": ("SENAME",),

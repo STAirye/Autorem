@@ -42,7 +42,7 @@ from programas.rem_utils import (norm, cargar_atenciones, cargar_canonico,
                                  resolver_columnas, contiene_todos as _all,
                                  contiene_alguno as _any, _rango_mes, filtrar_mes,
                                  _mujer, _hombre,
-                                 grid as _grid, fecha_col, PUEBLO_VACIO, es_medico,
+                                 grid as _grid, fecha_col, originario_o_migrante, es_medico,
                                  ArchivoInvalido, Path, edad_anios, opcional)
 from programas import formatos          # clasificación de fuente plena/parcial (fase 2)
 # cargar_atenciones (IRIS | Monitoreo admin) vive en rem_utils y se reexporta acá.
@@ -237,7 +237,7 @@ def procesar(entrada, otros=None, estrat=None, inasistentes=None, mes=None, log=
     for c in ("SEXO", "SECTOR", "NACION", "PUEBLO"):
         fer[c.title()] = dem[c].reindex(fer.index)
     fer["Edad"] = _edad(dem, fin).reindex(fer.index)
-    fer["¿Originario o Migrante?"] = _origen(dem).reindex(fer.index)
+    fer["¿Originario o Migrante?"] = originario_o_migrante(dem["NACION"], dem["PUEBLO"]).reindex(fer.index)
 
     # -- Fase 2: SALA bajo control (si se dieron los inputs) --
     if otros is not None:
@@ -370,15 +370,6 @@ def _edad(dem, ref):
     e = ((ref - fnac).dt.days // 365.25).astype("Int64")
     fb = pd.to_numeric(dem["ANOS"], errors="coerce").astype("Int64")
     return e.fillna(fb)
-
-
-def _origen(dem):
-    nac, pue = dem["NACION"].map(norm), dem["PUEBLO"].map(norm)
-    es_chileno = nac.str.contains("CHILEN", regex=False, na=False)   # CHILENA/CHILENO/variantes
-    mig = ~es_chileno & (nac != "") & (nac != "DESCONOCIDO")
-    ori = es_chileno & ~pue.isin(PUEBLO_VACIO)
-    return pd.Series(["Migrante" if m else "Originario" if o else "NO"
-                      for m, o in zip(mig, ori)], index=dem.index)
 
 
 # +===================================================================+
