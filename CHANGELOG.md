@@ -10,6 +10,62 @@ reporte nuevo · `Z` = corrección (reinicia al subir `Y`).
 Tipos de cambio: **Agregado** (nuevo) · **Cambiado** · **Corregido** ·
 **Eliminado** · **Seguridad**.
 
+## [2.1.2] — 2026-12-01
+
+Tanda **Medium** de la auditoría externa del 2026-12-01 (`audit/REPORTE_AUDITORIA.md`).
+Validada contra el código (M6 y M10 de nuevo contra 2.1.0), uno por commit, con las
+decisiones del autor donde había que elegir. **M4 queda pendiente** (decisión del autor).
+
+### Corregido
+
+- **M1 + M7 — un solo criterio de médico para A04, A06, A23 y P6.** Había tres: la
+  subcadena `MEDIC` (A23/P6), que contaba como médico a «Técnico/Auxiliar Paramédico» y
+  a «Tecnólogo Médico»; `== "MEDICO"` (A04), que dejaba fuera a «Médica» y a «Médico
+  Psiquiatra»; y un prefijo (A06), que contaba al psiquiatra pero no a la médica. Ahora
+  `rem_utils.es_medico`: el INSTRUMENTO **empieza** con Médico o Médica, con o sin algo
+  detrás. Si viene con especialidad, cuenta, y el SM deja un **REVISAR** en la LEEME
+  con la etiqueta y su conteo.
+- **M2 — una columna usada que viene repetida en el encabezado** se leía de OTRA columna
+  del mismo nombre, callado (`resolver_columnas` elegía la primera y el índice la
+  última). RAYEN ya ha bajado encabezados tipo «ERROR---ERROR---». Ahora es
+  `ArchivoInvalido("modificado")`, nombrándola; las repetidas que no se usan no molestan.
+- **M3 — el flag TRANS cruzaba Inscritos y ADA por el RUN crudo**: con puntos en una
+  fuente y sin puntos en la otra, AW/AX subcontado y sin aviso. Ahora
+  `rem_utils.trans_por_run` (pura, sobre el Inscritos ya cargado) con `clave_run` en las
+  dos puntas. Se fue `trans_map`, un lector duplicado que no llamaba nadie.
+- **M5 — un formulario posterior en blanco borraba el dato anterior.** P6: el subtipo
+  (gravedad, tipo, etapa) es ahora la última respuesta **no vacía** de cualquier
+  formulario hasta el corte, como el DAX; antes un seguimiento sin subtipo mandaba a la
+  persona a `Revisar_Clinico`. **Puede mover el P6**: gente que caía a «sin subtipo»
+  pasa a la fila de su gravedad. A23: la Encuesta de calidad de vida del mes ya no la
+  borra un 2º formulario del mes. El ítem `groupby().last()` del §12 se cierra.
+- **M6 — una «Consulta de salud mental» registrada por un NO médico** tributa según el
+  Maestro (A04) pero el A04 es solo médico: no entraba a ninguna casilla ni al Trabajo
+  Perdido. Nueva auditoría por atención `Consulta_SM_no_Medico` en el TP, con el MISMO
+  criterio que el A04.
+- **M8 — las filas sin fórmula de las secciones I y N del A23** salen vacías y
+  rotuladas NO CALCULADO (igual que la A en 2.1.1), y la LEEME las nombra.
+- **M9 — A03·D.3: un RESULTADO de RAYEN de redacción no reconocida** se saltaba la
+  comparación con DISAM con la Discrepancia en blanco («concuerdan») y el aviso solo en
+  el log. Ahora la fila dice NO COMPARADO y la LEEME lleva un REVISAR.
+- **M10 — los casilleros PSC / PSC-Y / GHQ-12** eran de varios archivos y se usaba el
+  primero: un ctrl-click perdía el segundo callado. Ahora de UN archivo.
+- **M11 — una página que falla al construirse** desaparecía sin aviso en el exe
+  `--windowed`. Ahora `App.mostrar` avisa (error inesperado) y no cachea el frame roto.
+- **M14 — `test_iris_equivalencia_v12`** salía «passed» sin comparar nada si faltaba la
+  referencia v1.2 versionada. Ahora falla.
+- **M15 — `¿Originario o Migrante?` con una sola regla** para el A23 y Ferrada
+  (`rem_utils.originario_o_migrante`): «CHILENO» era Migrante en el P6.
+
+### Seguridad
+
+- **M12 — el hook anti-RUT dejaba pasar todo cuerpo que empezara en 1000**, y ese rango
+  tiene RUTs reales. Ahora solo pasan los placeholders obvios (dígitos iguales); un RUT
+  válido de prueba se arma al correr con `dv()`. Se va el ejemplo `10000001-K`, que
+  además tenía el DV equivocado (L11).
+- **M13 — el hook anti-RUT no revisaba los archivos renombrados** (`--diff-filter=ACM`,
+  sin R). Ahora ACMR.
+
 ## [2.1.1] — 2026-12-01
 
 Tanda **High** de la auditoría externa del 2026-12-01 (`audit/REPORTE_AUDITORIA.md`).
