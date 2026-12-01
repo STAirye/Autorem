@@ -124,13 +124,18 @@ COBERTURA = {
     },
     "a23_respiratorio": {
         "rem": "SA_26 - A23 Respiratorio",
-        "cubre": ["A23-D", "A23-E", "A23-F", "A23-G", "A23-H", "A23-I (parcial)",
-                  "A23-M.1", "A23-N (parcial)"],
+        "cubre": ["A23-A (parcial)", "A23-D", "A23-E", "A23-F", "A23-G", "A23-H",
+                  "A23-I (parcial)", "A23-M.1", "A23-N (parcial)"],
         "no_cubre": [
             ("Secciones B - C - J - K - L - M.2 - P - Q", FUERA,
              "Fuera de alcance del modulo", "A mano"),
-            ("Seccion A (ingreso a sala)", PENDIENTE,
-             "Semantica distinta: 'ingreso a sala' != 'tuvo dx' -> sale 0", "A mano"),
+            # Seccion A = POR DIAGNOSTICO (regla del autor, docs/A23_P3_plan.md): IRA
+            # alta, influenza, neumonia, coqueluche, BOA y EPOC exacerbado SI se
+            # calculan. Hasta 2.0.31 esta fila decia "ingreso a sala != tuvo dx -> sale
+            # 0", y la hoja traia numeros (auditoria 2026-12-01, H2).
+            ("Seccion A: Otras IRAS bajas, SBOR, Asma, FQ, otras cronicas", PENDIENTE,
+             "Sin formula todavia: salen VACIAS en A23_A_Ingresos_Agudos (Asma = "
+             "confirmado + J09-J22 sin J19)", "A mano"),
             ("Seccion I espirometria basal / post BD", PENDIENTE,
              "Hoy hay 1 solo indicador, el REM pide dos", "A mano"),
             ("Seccion O (EPOC forma A/B)", PENDIENTE,

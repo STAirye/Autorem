@@ -775,10 +775,11 @@ BANDAS_A23 = [(0, 0), (1, 4), (5, 9), (10, 14), (15, 19), (20, 24), (25, 29), (3
 
 def _tablas_a23(fer):
     """Construye las tablas por sección (edad×sexo) con la forma del SA_26. PROTOTIPO:
-    cubre las secciones cuyo indicador por-RUN ya existe y es 1:1. Filas sin fuente
-    fiable (o de otra forma) van en 0 y ANOTADAS para validar 1:1 contra el PowerBI:
-    A (semántica 'ingreso a sala' != 'tuvo dx'), I espirometría basal/post BD (hoy 1
-    indicador), y O (forma EPOC A/B) -> pendientes. B/C/P/Q/M.2/J/K/L fuera de alcance."""
+    cubre las secciones cuyo indicador por-RUN ya existe y es 1:1. Pendientes: A
+    (5 filas sin fórmula: Otras IRAS bajas, SBOR, Asma, FQ, otras crónicas -> VACÍAS;
+    la regla de la A es POR DIAGNÓSTICO, ver la sección abajo), I espirometría
+    basal/post BD (hoy 1 indicador), y O (forma EPOC A/B). B/C/P/Q/M.2/J/K/L fuera
+    de alcance."""
     import pandas as pd
 
     # FILTRO base del PowerBI: el A23 se reporta SOLO sobre quienes 'Pertenecen a SALA'
@@ -856,21 +857,25 @@ def _tablas_a23(fer):
         fila("Seguimiento telefónico realizado por kinesiologo sala", cero),
         fila("Otras visitas", g("REMA23 VDI Respi"))])
 
-    # SECCIÓN A — Ingresos agudos por diagnóstico. PROTOTIPO: mapea los dx directos
-    # que ya tenemos; el resto (Otras IRAS bajas, exacerbación SBOR/Asma/FQ/otras) va 0.
-    # OJO semántico: A es 'INGRESO agudo derivado a sala', no 'tuvo una atención con
-    # ese dx' -> VALIDAR 1:1 contra el PowerBI antes de confiar.
+    # SECCIÓN A — Ingresos agudos POR DIAGNÓSTICO: regla del autor, confirmada en día
+    # REM (ago-2026; docs/A23_P3_plan.md, «Respuestas de Simón» 1). 'Ingreso' = la
+    # persona SALA tuvo en el mes una atención con ese dx (los REMA23 del PowerBI).
+    # Las filas sin fórmula todavía salen VACÍAS, no 0: un 0 se confunde con «no hubo»
+    # y se copia al SA_26 (auditoría 2026-12-01, H2). La LEEME las nombra
+    # (cobertura.py, a23_respiratorio).
+    vacio = {k: "" for k in cero}
     a_dx = [("I.R.A. alta", "REMA23 Ira Alta"), ("Influenza", "REMA23 Influenza"),
             ("Neumonía", "REMA23 Neumonia"), ("Coqueluche", "REMA23 Coqueluche"),
             ("Bronquitis obstructiva aguda", "REMA23 Bronquitis Aguda")]
     filas_a = [fila(lbl, g(ind)) for lbl, ind in a_dx]
-    filas_a += [fila("Otras IRAS bajas", cero),
-                fila("Exacerbación síndrome bronquial obstructivo recurrente (SBOR)", cero),
-                fila("Exacerbación Asma  (PENDIENTE: confirmado + J09-J22)", cero),
+    filas_a += [fila("Otras IRAS bajas  (NO CALCULADO)", vacio),
+                fila("Exacerbación síndrome bronquial obstructivo recurrente (SBOR)"
+                     "  (NO CALCULADO)", vacio),
+                fila("Exacerbación Asma  (NO CALCULADO: confirmado + J09-J22 sin J19)", vacio),
                 fila("Exacerbación de enfermedad pulmonar obstructiva crónica (EPOC)",
                      g("REMA23 EPOC Exacerbado")),
-                fila("Exacerbación fibrosis quística", cero),
-                fila("Exacerbación otras respiratorias crónicas", cero)]
+                fila("Exacerbación fibrosis quística  (NO CALCULADO)", vacio),
+                fila("Exacerbación otras respiratorias crónicas  (NO CALCULADO)", vacio)]
     tablas["A23_A_Ingresos_Agudos"] = pd.DataFrame(filas_a)
 
     return tablas

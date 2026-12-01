@@ -365,6 +365,30 @@ def test_detalle_a23_solo_lleva_los_run_con_algun_si(tmp_path):
     assert [r[0] for r in ws.iter_rows(min_row=2, values_only=True)] == ["A", "B"]
 
 
+def test_seccion_a_cuenta_por_dx_y_lo_no_calculado_sale_vacio():
+    """Seccion A = POR DIAGNOSTICO (regla del autor, docs/A23_P3_plan.md): los dx que
+    tienen indicador cuentan a la gente SALA; las filas sin formula salen VACIAS, no 0,
+    para que no se copien al SA_26 como un 'no hubo' (auditoria 2026-12-01, H2)."""
+    import pandas as pd
+    fer = pd.DataFrame({"RUN": ["A", "B", "C"], "Edad": [40, 40, 40],
+                        "Sexo": ["Mujer", "Hombre", "Mujer"],
+                        "Pertenece a SALA": ["SI", "SI", "NO"],
+                        "REMA23 Ira Alta": ["SI", "NO", "SI"]})   # C no es SALA: no cuenta
+    for c in ("REMA23 Control SALA Med (act)", "REMA23 Control SALA Kine (act)",
+              "REMA23 Seguimiento Eu", "REMA23 Seguimiento Kine",
+              "REMA23 Educación Antitabaco", "REMA23 Autocuidado", "REMA23 Inhaloterapia",
+              "REMA23 Edu Integral Sala", "REMA23 Vida Saludable", "REMA23 Otras"):
+        fer[c] = "NO"
+    t = a23._tablas_a23(fer)["A23_A_Ingresos_Agudos"].set_index("Concepto")
+    assert t.loc["I.R.A. alta", "Ambos"] == 1
+    assert t.loc["I.R.A. alta", "Mujeres"] == 1
+    assert t.loc["Neumonía", "Ambos"] == 0                 # calculada y sin casos: 0 real
+    vacias = [c for c in t.index if "NO CALCULADO" in c]
+    assert len(vacias) == 5, vacias
+    for c in vacias:
+        assert (t.loc[c] == "").all(), c
+
+
 def test_cargar_inasistentes_avisa_fecha_ilegible():
     """El loader NSP usa fecha_col y REENVÍA el log: una FECHA HORA CITA ilegible
     se avisa (no cae callada fuera del filtro de mes). Verifica la propagación."""

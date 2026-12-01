@@ -171,6 +171,7 @@ parentesis es donde vive hoy la afirmacion.
 |---|---|---|---|
 | Secciones **B · C · J · K · L · M.2 · P · Q** | FUERA | Fuera de alcance del modulo (`rem_a23_respiratorio.py:466`) | A mano |
 | Seccion **A** (ingreso a sala) | PENDIENTE | Semantica distinta: 'ingreso a sala' != 'tuvo dx' -> sale 0 | A mano |
+| ↳ *Desactualizada (2026-12-01, auditoría H2):* | | la regla de la A es **POR DIAGNÓSTICO** (docs/A23_P3_plan.md, respuesta 1) y 6 filas SÍ se calculan; PENDIENTE quedan solo Otras IRAS bajas · SBOR · Asma · FQ · otras crónicas, que salen **vacías**. Lo vigente está en `cobertura.py`. | |
 | Seccion **I** espirometria basal / post BD | PENDIENTE | Hoy hay 1 solo indicador, el REM pide dos | A mano |
 | Seccion **O** (EPOC forma A/B) | PENDIENTE | Falta la forma A/B -> sale 0 | A mano |
 | Formulario 'Otros Cronicos' en formato **Administrativo** | PENDIENTE | Solo se lee el formato IRIS | Descargar el formulario en IRIS |

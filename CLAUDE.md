@@ -99,7 +99,7 @@ que Claude Code carga solo cuando trabaja con archivos de esa carpeta. Los `§N`
 
 ## 2. Estado actual del repo
 
-Versión **2.1.0** (§9). **407 tests.**
+Versión **2.1.0** (§9). **408 tests.**
 
 **Qué es compartido y qué es modular:**
 - **Compartido — `programas/`:** primitivas (`rem_utils`), eje de formato IRIS/Admin
@@ -222,7 +222,7 @@ semilla de Cardiovascular, SSyR y Dependencia es esa misma spec.
 |---|---|---|
 | **Salud Mental** | A05 N/O · A03 D.3 · Actividades (A04·A06·A19a·A26·A27·A32) · Trabajo perdido | ✅ (REM de agosto 2026 hecho completo con la herramienta) |
 | **Salud Mental — población** | SP·P6 A.1 + Rescate de inasistentes, vía `programas/poblacion.py` | 🚧 en validación (§2.1) |
-| **Respiratorio** | A23 (indicadores · SALA · Secciones G y H · tablas por sección) | 🚧 IRIS ✅ · Monitoreo Admin parcial · falta formulario admin y afinar A/I-espiro/O |
+| **Respiratorio** | A23 (indicadores · SALA · Secciones G y H · tablas por sección) | 🚧 IRIS ✅ · Monitoreo Admin parcial · falta formulario admin y afinar A (5 filas sin fórmula, salen vacías) / I-espiro / O |
 | **Dependencia (PDS) + Cuidados Paliativos (CPU)** | A03·D.6 · A05·J/V · A26·A.1/C · A27 · A33 · P3 · P5 | 📌 inventariado (docs/pds_cpu_casillas_*.md), sin implementar (§12) |
 | **Epidemiología** | A04·P a U (encuesta, quimioprofilaxis, muestras, seguimiento de contactos, BAI, BAC) | 📌 inventariado ([docs/epidemiologia_casillas_SA.md](docs/epidemiologia_casillas_SA.md)), **bloqueado por registro**: hoy todo se anota como gestión y T/U no están habilitadas |
 | Cardiovascular · SSyR · otros | — | pendiente |

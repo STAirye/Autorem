@@ -78,7 +78,11 @@ Todas con estructura: `PROFESIONAL/CONCEPTO | TOTAL(Ambos·H·M) | RANGO ETARIO 
 
 ### Respuestas de Simón (confirmadas en día REM, ago-2026) ✅
 
-1. **Sección A (ingresos)** = **todos POR DIAGNÓSTICO**. Caso especial **asma**:
+1. **Sección A (ingresos)** = **todos POR DIAGNÓSTICO**. *(Estado 2026-12-01: IRA
+   alta, influenza, neumonía, coqueluche, BOA y EPOC exacerbado implementados en
+   `_tablas_a23`; Otras IRAS bajas, SBOR, Asma, FQ y otras crónicas salen VACÍAS y la
+   LEEME los marca PENDIENTE. Hasta 2.0.31 el código y la LEEME decían que A era
+   «ingreso a sala ≠ tuvo dx», contradiciendo esta respuesta — auditoría H2.)* Caso especial **asma**:
    exige **confirmado + alguna `Jxx` "baja"**. Rango confirmado = **J09–J22 excepto
    J19** (infecciones respiratorias agudas bajas: influenza J09–J11, neumonías
    J12–J18, bronquitis/bronquiolitis aguda J20–J22; se excluye J19 'no especificado').
