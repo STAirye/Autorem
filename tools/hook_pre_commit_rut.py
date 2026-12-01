@@ -7,7 +7,7 @@
 # Author: Simon Tobar - CESFAM Dr. Luis Ferrada Urzua (APS, SSMC)
 # Copyright (C) 2026 Simon Tobar
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Version: 1.9.6
+# Version: 2.1.1
 #
 # This program is free software: you can redistribute it and/or modify it
 # under the terms of the GNU General Public License as published by the
@@ -48,7 +48,7 @@ import sys
 from pathlib import Path
 
 # Cuerpo contiguo (11111111-1) o con puntos de miles (11.111.111-1 / 1.111.111-4),
-# que es como se ESCRIBE un RUT en Chile. Hasta 2.0.31 solo el contiguo: el RUT con
+# que es como se ESCRIBE un RUT en Chile. Hasta 2.1.0 solo el contiguo: el RUT con
 # puntos pasaba el hook (auditoria 2026-12-01, H3). Los puntos se sacan antes del DV.
 RUT = re.compile(r"\b(\d{1,2}(?:\.\d{3}){2}|\d{7,9})-([\dkK])\b")
 

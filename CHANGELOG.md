@@ -10,6 +10,36 @@ reporte nuevo · `Z` = corrección (reinicia al subir `Y`).
 Tipos de cambio: **Agregado** (nuevo) · **Cambiado** · **Corregido** ·
 **Eliminado** · **Seguridad**.
 
+## [2.1.1] — 2026-12-01
+
+Tanda **High** de la auditoría externa del 2026-12-01 (`audit/REPORTE_AUDITORIA.md`).
+Cada hallazgo fue validado contra el código antes de arreglarlo; uno por commit.
+
+### Corregido
+
+- **H1 — el drop-in de catálogos junto al `.exe` se ignoraba callado.** En el exe
+  `--onefile`, `_MEIPASS/catalogos` existe siempre (trae los slims), y `_dropin`/`_slim`
+  miraban solo `carpeta_datos()`, que es esa carpeta. Un `cie10.xlsx` dejado en
+  `<exe>/catalogos/` (la cascada de programas/CLAUDE.md §14) no pisaba nada y se
+  tabulaba con la edición embebida. Ahora recorren todas las carpetas de `_carpetas()`,
+  igual que `maestro_slim`. Fuera del exe no cambia nada.
+- **H2 — la Sección A del A23 contradecía su propia LEEME.** La regla es POR
+  DIAGNÓSTICO (confirmada por el autor en día REM, ago-2026, docs/A23_P3_plan.md), y
+  el código la implementaba; pero la LEEME decía «ingreso a sala ≠ tuvo dx → sale 0» y
+  el comentario pedía validar antes de confiar. La auditoría lo leyó como un número
+  malo; no lo era: lo malo era la documentación. Ahora la LEEME declara la A como
+  parcial, y las 5 filas sin fórmula (Otras IRAS bajas, SBOR, Asma, FQ, otras
+  crónicas) salen **vacías** y rotuladas NO CALCULADO, no en 0: un 0 se copia al SA_26
+  como «no hubo». Primer test de `_tablas_a23`.
+
+### Seguridad
+
+- **H3 — el hook anti-RUT no detectaba el RUT con puntos de miles**, que es como se
+  escribe un RUT en Chile. La regex exigía dígitos contiguos. Ahora acepta los dos
+  formatos y saca los puntos antes del módulo 11. Barrido de todo `git ls-files` con el
+  detector nuevo: sin hallazgos. Tests propios del detector (`tests/test_hook_rut.py`),
+  con los RUT armados en runtime para que el archivo no se bloquee a sí mismo.
+
 ## [2.1.0] — 2026-11-19
 
 ### Agregado

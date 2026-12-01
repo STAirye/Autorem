@@ -7,7 +7,7 @@
 # Author: Simón Tobar — CESFAM Dr. Luis Ferrada Urzúa (APS, SSMC)
 # Copyright (C) 2026 Simón Tobar
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Version: 2.0.27
+# Version: 2.1.1
 #
 # This program is free software: you can redistribute it and/or modify it
 # under the terms of the GNU General Public License as published by the
@@ -131,7 +131,7 @@ COBERTURA = {
              "Fuera de alcance del modulo", "A mano"),
             # Seccion A = POR DIAGNOSTICO (regla del autor, docs/A23_P3_plan.md): IRA
             # alta, influenza, neumonia, coqueluche, BOA y EPOC exacerbado SI se
-            # calculan. Hasta 2.0.31 esta fila decia "ingreso a sala != tuvo dx -> sale
+            # calculan. Hasta 2.1.0 esta fila decia "ingreso a sala != tuvo dx -> sale
             # 0", y la hoja traia numeros (auditoria 2026-12-01, H2).
             ("Seccion A: Otras IRAS bajas, SBOR, Asma, FQ, otras cronicas", PENDIENTE,
              "Sin formula todavia: salen VACIAS en A23_A_Ingresos_Agudos (Asma = "

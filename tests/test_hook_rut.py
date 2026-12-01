@@ -34,7 +34,7 @@ def test_rut_contiguo_se_detecta():
 
 def test_rut_con_puntos_se_detecta():
     """El formato con puntos de miles es como se escribe un RUT en Chile, y hasta
-    2.0.31 pasaba el hook (auditoria 2026-12-01, H3)."""
+    2.1.0 pasaba el hook (auditoria 2026-12-01, H3)."""
     for cuerpo in (_CUERPO, _CUERPO[1:]):          # 8 y 7 digitos
         rut = f"{_con_puntos(cuerpo)}-{dv(cuerpo)}"
         assert sospechosos(f"el RUT {rut} aca") == {f"{cuerpo}-{dv(cuerpo)}"}, rut

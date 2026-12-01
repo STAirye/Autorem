@@ -7,7 +7,7 @@
 # Author: Simon Tobar - CESFAM Dr. Luis Ferrada Urzua (APS, SSMC)
 # Copyright (C) 2026 Simon Tobar
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Version: 2.0.6
+# Version: 2.1.1
 #
 # This program is free software: you can redistribute it and/or modify it
 # under the terms of the GNU General Public License as published by the
@@ -402,7 +402,7 @@ def _slim(nombre):
 def _dropin(nombre):
     """.xlsx dejado A PROPOSITO en catalogos/ para pisar al slim (edicion nueva
     del DEIS sin recompilar el .exe). El mas reciente por fecha de archivo, entre
-    TODAS las carpetas de `_carpetas`, como `maestro_slim`. Hasta 2.0.31 miraba solo
+    TODAS las carpetas de `_carpetas`, como `maestro_slim`. Hasta 2.1.0 miraba solo
     `carpeta_datos()`, que en el exe --onefile es SIEMPRE el bundle (_MEIPASS/catalogos
     existe porque trae los slims): el drop-in junto al .exe se ignoraba callado y se
     tabulaba con la edicion embebida (auditoria 2026-12-01, H1)."""
