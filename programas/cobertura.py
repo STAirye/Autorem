@@ -136,10 +136,18 @@ COBERTURA = {
             ("Seccion A: Otras IRAS bajas, SBOR, Asma, FQ, otras cronicas", PENDIENTE,
              "Sin formula todavia: salen VACIAS en A23_A_Ingresos_Agudos (Asma = "
              "confirmado + J09-J22 sin J19)", "A mano"),
-            ("Seccion I espirometria basal / post BD", PENDIENTE,
-             "Hoy hay 1 solo indicador, el REM pide dos", "A mano"),
+            # I y N: las filas sin formula salen VACIAS y rotuladas NO CALCULADO desde
+            # 2.1.2 (antes 0 de relleno, indistinguible de un 0 real; auditoria M8).
+            ("Seccion I: espirometria post BD, flujometria, pimometria, test de "
+             "provocacion, test de marcha, toma de muestra", PENDIENTE,
+             "Sin formula: salen VACIAS en A23_I_Procedimientos. La espirometria va "
+             "entera a 'basal' (1 solo indicador; el REM pide dos)", "A mano"),
+            ("Seccion N: hogar libre de humo, muerte por neumonia, oxigenoterapia, "
+             "seguimiento telefonico", PENDIENTE,
+             "Sin fuente: salen VACIAS en A23_N_Visitas (solo 'Otras visitas' se calcula)",
+             "A mano"),
             ("Seccion O (EPOC forma A/B)", PENDIENTE,
-             "Falta la forma A/B -> sale 0", "A mano"),
+             "Falta la forma A/B: no hay hoja de la O", "A mano"),
             # El caso "cargaste el Monitoreo Admin -> Ira Alta / Bronquitis / EPOC
             # salen 0" vivia ACA como advertencia permanente porque el modulo no
             # tenia como saber que fuente le habian dado. Con la fase 2 del eje de

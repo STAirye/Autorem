@@ -402,6 +402,16 @@ def test_seccion_a_cuenta_por_dx_y_lo_no_calculado_sale_vacio():
     assert len(vacias) == 5, vacias
     for c in vacias:
         assert (t.loc[c] == "").all(), c
+    # I y N, igual (M8): lo sin formula vacio; lo calculado y lo que es 0 por regla, no.
+    tablas = a23._tablas_a23(fer)
+    for hoja, n_vacias in (("A23_I_Procedimientos", 7), ("A23_N_Visitas", 4)):
+        h = tablas[hoja].set_index("Concepto")
+        v = [c for c in h.index if "NO CALCULADO" in c]
+        assert len(v) == n_vacias, (hoja, v)
+        assert all((h.loc[c] == "").all() for c in v), hoja
+        assert all(h.loc[c, "Ambos"] == 0 for c in h.index if c not in v), hoja
+    e = tablas["A23_E_Controles_Cronicos"].set_index("Concepto")
+    assert e.loc["Enfermera/o", "Ambos"] == 0          # 0 POR REGLA: no existe el control
 
 
 def test_cargar_inasistentes_avisa_fecha_ilegible():

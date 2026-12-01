@@ -794,6 +794,10 @@ def _tablas_a23(fer):
         return _grid(sub(mask), BANDAS_A23, LBL_A23)
 
     cero = _grid(sub(None), BANDAS_A23, LBL_A23)
+    # Fila SIN formula todavia: VACIA y rotulada, no 0 -- un 0 se copia al SA_26 como
+    # «no hubo» (auditoria 2026-12-01, H2 en la A y M8 en I y N). `cero` queda solo para
+    # lo que es 0 POR REGLA (E: no existe control de enfermeria).
+    vacio = {k: "" for k in cero}
 
     def fila(nombre, datos):
         return {"Concepto": nombre, **datos}
@@ -824,12 +828,14 @@ def _tablas_a23(fer):
     # va todo a 'basal', post BD queda 0 PENDIENTE de split por texto de actividad).
     tablas["A23_I_Procedimientos"] = pd.DataFrame([
         fila("Espirometría basal", g("REMA23 Espirometría (act)")),
-        fila("Espirometría post BD  (PENDIENTE split)", cero),
-        fila("Flujometría basal", cero), fila("Flujometría post BD", cero),
-        fila("Pimometría", cero), fila("Test de provocación con ejercicio", cero),
-        fila("Test de marcha 6 minutos", cero),
+        fila("Espirometría post BD  (NO CALCULADO: falta separarla de la basal)", vacio),
+        fila("Flujometría basal  (NO CALCULADO)", vacio),
+        fila("Flujometría post BD  (NO CALCULADO)", vacio),
+        fila("Pimometría  (NO CALCULADO)", vacio),
+        fila("Test de provocación con ejercicio  (NO CALCULADO)", vacio),
+        fila("Test de marcha 6 minutos  (NO CALCULADO)", vacio),
         fila("Sesiones de kinesioterapia respiratoria", g("REMA23 KTR")),
-        fila("Toma de muestra secreción mucosa/bronquial", cero)])
+        fila("Toma de muestra secreción mucosa/bronquial  (NO CALCULADO)", vacio)])
 
     # SECCIÓN M.1 — Educación individual en sala
     m1 = [("Antitabaco", "REMA23 Educación Antitabaco"),
@@ -844,12 +850,13 @@ def _tablas_a23(fer):
     tablas["A23_M1_Educacion_Individual"] = pd.DataFrame(filas_m1)
 
     # SECCIÓN N — Visitas domiciliarias (solo 'Otras visitas' desde VDI Respi; resto
-    # sin fuente -> 0). VDI Respi existe solo si se cargó el formulario Otros y Respi.
+    # sin fuente -> VACÍO). VDI Respi existe solo si se cargó el formulario Otros y Respi.
     tablas["A23_N_Visitas"] = pd.DataFrame([
-        fila("Hogar libre del humo del tabaco", cero),
-        fila("Por muerte de neumonía en domicilio", cero),
-        fila("Programa oxigenoterapia ambulatoria, AVNI, AVI, AVNIA, AVIA", cero),
-        fila("Seguimiento telefónico realizado por kinesiologo sala", cero),
+        fila("Hogar libre del humo del tabaco  (NO CALCULADO)", vacio),
+        fila("Por muerte de neumonía en domicilio  (NO CALCULADO)", vacio),
+        fila("Programa oxigenoterapia ambulatoria, AVNI, AVI, AVNIA, AVIA  (NO CALCULADO)",
+             vacio),
+        fila("Seguimiento telefónico realizado por kinesiologo sala  (NO CALCULADO)", vacio),
         fila("Otras visitas", g("REMA23 VDI Respi"))])
 
     # SECCIÓN A — Ingresos agudos POR DIAGNÓSTICO: regla del autor, confirmada en día
@@ -858,7 +865,6 @@ def _tablas_a23(fer):
     # Las filas sin fórmula todavía salen VACÍAS, no 0: un 0 se confunde con «no hubo»
     # y se copia al SA_26 (auditoría 2026-12-01, H2). La LEEME las nombra
     # (cobertura.py, a23_respiratorio).
-    vacio = {k: "" for k in cero}
     a_dx = [("I.R.A. alta", "REMA23 Ira Alta"), ("Influenza", "REMA23 Influenza"),
             ("Neumonía", "REMA23 Neumonia"), ("Coqueluche", "REMA23 Coqueluche"),
             ("Bronquitis obstructiva aguda", "REMA23 Bronquitis Aguda")]
