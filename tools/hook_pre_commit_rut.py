@@ -87,7 +87,10 @@ def git(*args):
 
 def revisar_staged():
     hallazgos = {}
-    for f in git("diff", "--cached", "--name-only", "--diff-filter=ACM").split("\n"):
+    # ACMR: con R (renombrados). Sin ella, `git mv` + un RUT agregado al archivo movido
+    # en el mismo commit no se revisaba (auditoria 2026-12-01, M13); check_fuentes y
+    # check_version ya usaban ACMR.
+    for f in git("diff", "--cached", "--name-only", "--diff-filter=ACMR").split("\n"):
         f = f.strip()
         if not f or f.lower().endswith(BIN):
             continue

@@ -50,6 +50,29 @@ def test_placeholder_canonico_pasa():
     assert sospechosos("11111111-1 y 11.111.111-1") == set()
 
 
+def test_archivo_renombrado_tambien_se_revisa(tmp_path, monkeypatch):
+    """`git mv` + un RUT agregado al archivo movido, en el mismo commit: el diff lo
+    marca R (rename), y con `--diff-filter=ACM` no se revisaba (auditoria 2026-12-01,
+    M13)."""
+    import subprocess
+    from tools import hook_pre_commit_rut as h
+
+    def git(*a):
+        subprocess.run(["git", *a], cwd=tmp_path, capture_output=True, check=True)
+    git("init", "-q")
+    git("config", "user.email", "t@t")
+    git("config", "user.name", "t")
+    (tmp_path / "a.txt").write_text("hola\n" * 20, encoding="utf-8")
+    git("add", ".")
+    git("commit", "-qm", "i", "--no-verify")
+    git("mv", "a.txt", "b.txt")
+    rut = f"{_CUERPO}-{dv(_CUERPO)}"
+    (tmp_path / "b.txt").write_text("hola\n" * 20 + rut + "\n", encoding="utf-8")
+    git("add", "-A")
+    monkeypatch.chdir(tmp_path)
+    assert h.revisar_staged() == {rut: {"b.txt"}}
+
+
 def _main():
     pruebas = [v for k, v in sorted(globals().items())
                if k.startswith("test_") and callable(v)]
