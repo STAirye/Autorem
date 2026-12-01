@@ -153,6 +153,22 @@ def test_iris_goldberg_dos_resultados():
     assert res["discrepancias"] == 1
 
 
+def test_resultado_rayen_no_reconocido_se_marca_y_se_avisa():
+    """Un RESULTADO de RAYEN con redaccion nueva no se puede comparar con DISAM: hasta
+    2.1.1 la Discrepancia quedaba "" (= «concuerdan») y el aviso solo iba al log
+    (auditoria 2026-12-01, M9). Ahora NO COMPARADO en la fila + REVISAR en la LEEME."""
+    p = _iris("gold_nuevo.xlsx", "Cuestionario de Salud de Goldberg", [
+        ("11111111-1", 30, "Hombre", "Func Uno", "Psicólogo(a)", "Ingreso", 8,
+         "Redaccion que RAYEN invento ayer"),
+    ])
+    out = _TMP / "gold_nuevo_out.xlsx"
+    res = scr.procesar(p, out, log=_quiet)
+    _, filas = _dump(out)
+    assert filas[0]["Discrepancia"] == scr.NO_COMPARADO
+    assert any(a[1] == "REVISAR" and "Redaccion que RAYEN invento ayer" in a[2]
+               for a in res["avisos"]), res["avisos"]
+
+
 def test_admin_psc_edad_texto_sin_estamento():
     p = _admin("psc.xlsx", "Cuestionario para padres PSC", [
         ("33333333-3", "12 años 3 meses", "Mujer", "Func Tres", "Ingreso", 65, "Medio"),

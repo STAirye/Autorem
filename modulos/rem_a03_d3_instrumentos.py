@@ -69,6 +69,8 @@ from programas.estamentos import (cargar_estamentos, buscar_estamento,
 # sin comparar) -> ahora se etiqueta, se cuenta y se compara. Renómbralo acá si
 # DISAM/RAYEN usa otra palabra (ej. "Negativo", "Sin sospecha").
 LABEL_SIN_RIESGO = "Sin riesgo"
+# Columna Discrepancia cuando RAYEN trae un RESULTADO que no sabemos leer (M9).
+NO_COMPARADO = "NO COMPARADO"
 
 def clasificar_psc(p):
     """PSC / PSC-Y (cortes idénticos). <33 = bajo el corte REM -> 'Sin riesgo'
@@ -305,6 +307,10 @@ def procesar(entrada, salida=None, instrumento=None, estamentos=None,
         disc = ""
         if banda_rayen is not None and resu_disam is not None:
             disc = "SI" if banda_rayen != resu_disam else ""
+        elif resu_rayen not in (None, "") and banda_rayen is None and resu_disam is not None:
+            # RAYEN dijo algo que no sabemos leer: "" diria «concuerdan» sin haber
+            # comparado nada (auditoria 2026-12-01, M9).
+            disc = NO_COMPARADO
         filas.append({
             "rut": rut, "edad": edad, "sexo": sexo, "instrumento": inst["nombre"],
             "momento": momento, "puntaje": puntaje,
@@ -354,6 +360,15 @@ def procesar(entrada, salida=None, instrumento=None, estamentos=None,
                        f"fuera del rango del corte ({sorted(set(fuera_rango))[:8]}): quedan "
                        "fuera del D.3",
                        "Revisar el puntaje de esas aplicaciones en RAYEN"))
+    if no_reconocidos:
+        # Hasta 2.1.1 esto iba SOLO al log (que no persiste): la discrepancia RAYEN vs
+        # DISAM -- el valor del modulo -- se saltaba sin rastro en el .xlsx (M9).
+        avisos.append(("Detalle D.3 (Discrepancia)", "REVISAR",
+                       f"{sum(no_reconocidos.values())} aplicacion(es) de {inst['nombre']} con "
+                       "un RESULTADO de RAYEN de redaccion no reconocida: NO se compararon con "
+                       f"el calculo DISAM (Discrepancia = {NO_COMPARADO}). Redacciones: "
+                       + "; ".join(f"{k} ({v})" for k, v in no_reconocidos.items()),
+                       "Avisar al dev para agregarla a _MAP_RESULTADO"))
     if n_desde_rayen:
         log(f"[aviso] {n_desde_rayen} aplicacion(es) SIN puntaje: su nivel en el D.3 es el "
             "RESULTADO de RAYEN (no se pudo recalcular).")
