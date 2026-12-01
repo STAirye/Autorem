@@ -120,9 +120,10 @@ def _quiet(*_args, **_kwargs):
 def test_iris_equivalencia_v12():
     """La salida de egresos (perfil IRIS) es idéntica al monolito validado v1.2."""
     monolito = REPO / "legacy" / "rem_marcar_egresos_1.2.py"
-    if not monolito.exists():
-        print("    SKIP: no está 'legacy/rem_marcar_egresos_1.2.py' (referencia v1.2)")
-        return
+    # La referencia está VERSIONADA (legacy/ es congelado, no opcional): si falta, es un
+    # error del repo, no un skip. Hasta 2.1.1 hacía `return` y el test más fuerte de la
+    # suite salía «passed» sin comparar nada (auditoría 2026-12-01, M14).
+    assert monolito.exists(), f"falta la referencia v1.2 versionada: {monolito}"
     spec = importlib.util.spec_from_file_location("viejo_v12", monolito)
     viejo = importlib.util.module_from_spec(spec); spec.loader.exec_module(viejo)
 
