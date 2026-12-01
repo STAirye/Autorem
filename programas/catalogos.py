@@ -395,14 +395,19 @@ def fuentes():
 
 
 def _slim(nombre):
-    p = carpeta_datos() / f"{nombre}.csv.gz"
-    return p if p.exists() else None
+    """El 1er `<nombre>.csv.gz` en el orden de `_carpetas` (en el exe, el embebido)."""
+    return next((p for c in _carpetas() if (p := c / f"{nombre}.csv.gz").exists()), None)
 
 
 def _dropin(nombre):
     """.xlsx dejado A PROPOSITO en catalogos/ para pisar al slim (edicion nueva
-    del DEIS sin recompilar el .exe). El mas reciente por fecha de archivo."""
-    cands = sorted(carpeta_datos().glob(f"{nombre}*.xlsx"), key=lambda p: p.stat().st_mtime)
+    del DEIS sin recompilar el .exe). El mas reciente por fecha de archivo, entre
+    TODAS las carpetas de `_carpetas`, como `maestro_slim`. Hasta 2.0.31 miraba solo
+    `carpeta_datos()`, que en el exe --onefile es SIEMPRE el bundle (_MEIPASS/catalogos
+    existe porque trae los slims): el drop-in junto al .exe se ignoraba callado y se
+    tabulaba con la edicion embebida (auditoria 2026-12-01, H1)."""
+    cands = sorted((p for c in _carpetas() for p in c.glob(f"{nombre}*.xlsx")),
+                   key=lambda p: p.stat().st_mtime)
     return cands[-1] if cands else None
 
 

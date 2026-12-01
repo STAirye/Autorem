@@ -282,6 +282,33 @@ def test_maestro_slim_se_busca_donde_los_otros_catalogos():
     assert cat.maestro_slim() == str(REPO / "catalogos" / "maestro_slim.csv.gz")
 
 
+def test_dropin_junto_al_exe_pisa_al_bundle():
+    """En el exe --onefile `_MEIPASS/catalogos` existe SIEMPRE (trae los slims), y
+    `_dropin` miraba solo esa carpeta: el .xlsx dejado en `<exe>/catalogos/` -- lo que
+    documenta la cascada (programas/CLAUDE.md §14) -- se ignoraba callado y se
+    tabulaba con la edicion embebida (auditoria 2026-12-01, H1)."""
+    exe_dir = _TMP / "exe_dropin"
+    (exe_dir / "catalogos").mkdir(parents=True, exist_ok=True)
+    dropin = exe_dir / "catalogos" / "cie10_nueva.xlsx"
+    dropin.write_bytes(b"x")
+    bundle = _TMP / "bundle_con_slim"
+    (bundle / "catalogos").mkdir(parents=True, exist_ok=True)
+    slim = bundle / "catalogos" / "cie10.csv.gz"
+    slim.write_bytes(b"x")
+    previos = {k: getattr(sys, k, None) for k in ("frozen", "_MEIPASS", "executable")}
+    sys.frozen, sys._MEIPASS, sys.executable = True, str(bundle), str(exe_dir / "autoREM.exe")
+    try:
+        assert cat.carpeta_datos() == bundle / "catalogos"   # la premisa del bug
+        assert cat._dropin("cie10") == dropin, cat._dropin("cie10")
+        assert cat._slim("cie10") == slim                    # el slim sigue siendo el embebido
+    finally:
+        for k, v in previos.items():
+            if v is None:
+                delattr(sys, k)
+            else:
+                setattr(sys, k, v)
+
+
 def test_todo_el_modulo_es_cp1252_safe():
     """Regla dura del proyecto: los logs revientan en la consola cp1252 de
     Windows si se cuela una flecha o un emoji."""
