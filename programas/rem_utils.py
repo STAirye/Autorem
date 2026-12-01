@@ -622,6 +622,17 @@ def cargar_canonico(entrada, resolver, requeridas, no_vacias=(), solo_iris=None,
         # criptico (o el conteo sale 0 en silencio). Unico cuello de botella del grupo
         # pandas -> cubre ADA, grupal, Inscritos, NSP y 'Otros y Respi'.
         exigir_filas(filas, f"el archivo «{nombre}»")
+        # Una columna que USAMOS repetida en el encabezado (RAYEN ya ha bajado
+        # «ERROR---ERROR---» en celdas de encabezado): `resolver_columnas` elige la 1a y
+        # `idx` la ultima -> se leian los valores de OTRA columna, callado (auditoria
+        # 2026-12-01, M2). Las repetidas que no se usan no molestan.
+        dup = sorted({c for c in col.values() if c is not None and hdr.count(c) > 1})
+        if dup:
+            raise ArchivoInvalido(
+                "modificado",
+                f"El archivo «{nombre}» trae REPETIDA la columna: {', '.join(map(str, dup))}.\n\n"
+                "No hay forma de saber cuál es la buena. ¿Está modificado o salió mal "
+                "de RAYEN? Vuelve a descargarlo tal como sale de RAYEN/IRIS.")
         col0 = col0 or col
         cols_por_archivo.append((nombre, col))
         idx = {c: i for i, c in enumerate(hdr)}

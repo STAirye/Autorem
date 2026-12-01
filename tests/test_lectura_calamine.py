@@ -160,3 +160,23 @@ def test_primeras_filas(tmp_path):
     p = _libro(tmp_path / "f.xlsx", ("H", [[i, "a"] for i in range(20)]))
     assert primeras_filas(p, 5) == filas_xlsx(p)[:5]
     assert len(primeras_filas(p, 5)) == 5
+
+
+def test_columna_usada_repetida_falla_y_la_no_usada_no(tmp_path):
+    """`resolver_columnas` elige la 1a columna que calza y el indice de lectura era la
+    ULTIMA del mismo nombre: con un encabezado repetido se leian los valores de otra
+    columna, callado (auditoria 2026-12-01, M2). Una repetida que no se usa
+    (el «ERROR---» que a veces baja RAYEN) no tiene por que tumbar la carga."""
+    from programas.rem_utils import resolver_columnas
+    mapa = {"RUN": ("exact", "RUN"), "SEXO": ("exact", "SEXO")}
+
+    def cargar(hdr, fila):
+        return cargar_canonico(_libro(tmp_path / "d.xlsx", ("H", [hdr, fila])),
+                               lambda h: resolver_columnas(h, mapa),
+                               requeridas=("RUN", "SEXO"))
+
+    with pytest.raises(ArchivoInvalido) as e:
+        cargar(["RUN", "SEXO", "SEXO"], ["A", "Mujer", "Hombre"])
+    assert e.value.categoria == "modificado"
+    d, _ = cargar(["RUN", "ERROR", "SEXO", "ERROR"], ["A", "x", "Mujer", "y"])
+    assert list(d["SEXO"]) == ["Mujer"]
