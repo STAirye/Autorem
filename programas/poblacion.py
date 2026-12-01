@@ -65,7 +65,7 @@ from programas.rem_utils import (
     norm, fecha_col, cargar_atenciones, cargar_canonico, MAPA_INSCRITOS,
     resolver_columnas, contiene_alguno, gestante_runs, PUEBLO_VACIO,
     ArchivoInvalido, filas_xlsx,
-    buscar_col, num_pregunta, encontrar_fila_encabezado, _rango_mes, TOKEN_MEDICO,
+    buscar_col, num_pregunta, encontrar_fila_encabezado, _rango_mes, es_medico,
 )
 from programas import formatos
 from programas.rem_saludmental import DIAGNOSTICOS_CON_SUBTIPO, verificar_formulario_sm
@@ -476,10 +476,10 @@ def _tok(df, col, token):
 def _instr_medico(df):
     """Mascara booleana 'el formulario lo aplico un MEDICO' de `df`, memoizada.
 
-    El criterio (que token, con que semantica) NO vive aca: es `rem_utils.TOKEN_MEDICO`,
-    el mismo que usa el A23 via `es_medico`. Este modulo solo le agrega la memo, porque
-    lo pide 28 veces por pasada."""
-    return _tok(df, "INSTR_n", TOKEN_MEDICO)
+    El criterio (que tokens, con que semantica) NO vive aca: es `rem_utils.es_medico`,
+    el mismo que usa el A23. Este modulo solo le inyecta la memo, porque lo pide 28
+    veces por pasada."""
+    return es_medico(None, contiene=lambda t: _tok(df, "INSTR_n", t))
 
 
 def _estado_dx(df, dx, estado, corte, mes_ini, mes_fin, *, instrumento=True,

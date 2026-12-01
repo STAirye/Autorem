@@ -314,6 +314,21 @@ def test_las_mascaras_de_estado_no_se_filtran_de_una_corrida_a_la_siguiente():
     assert tercera["Depresión (form)"].iloc[0] == "Activo"
 
 
+def test_paramedico_no_es_medico():
+    """«Técnico/Auxiliar Paramédico» contiene MEDIC y existe en RAYEN: contaba como
+    médico en el A23 (SALA, Sección G) y en el ¿Ingresado? / Brecha_Medico del P6
+    (auditoría 2026-12-01, M1). Las dos puertas (`es_medico` y la memo del P6) dan lo
+    mismo."""
+    import pandas as pd
+    from programas.rem_utils import es_medico, norm
+    valores = ["Médico", "Médico General", "MEDICO PSIQUIATRA", "Técnico Paramédico",
+               "Auxiliar Paramédico", "Paramédico", "Técnico en Enfermería", "Psicólogo(a)", ""]
+    esperado = [True, True, True, False, False, False, False, False, False]
+    s = pd.Series(valores).map(norm)
+    assert list(es_medico(s)) == esperado
+    assert list(pob._instr_medico(pd.DataFrame({"INSTR_n": s}))) == esperado
+
+
 def test_la_mascara_cacheada_aguanta_que_el_llamador_la_pise():
     """`serie &= otra` en pandas MUTA la serie en su lugar (no es como un int). Una memo
     que entregue el objeto cacheado queda a merced del primer llamador que lo use como

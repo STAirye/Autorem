@@ -1503,13 +1503,25 @@ def contiene_alguno(serie, subs):
 # ponerse de acuerdo en `regex=`: si RAYEN cambia la etiqueta (un 'PARAMEDICO' que haya
 # que excluir, una variante nueva), el que la arregle tiene que encontrar UN lugar.
 TOKEN_MEDICO = "MEDIC"
+# ... salvo los estamentos TECNICOS: «Técnico Paramédico» / «Auxiliar Paramédico»
+# contienen MEDIC y existen en RAYEN. Hoy no registran actividades de los REM que usan
+# este criterio, pero sí de otros, y la herramienta apunta a cualquier programa
+# (auditoria 2026-12-01, M1: hasta 2.1.1 un paramedico contaba como medico).
+TOKENS_NO_MEDICO = ("PARAMEDIC", "TECNICO", "AUXILIAR")
 
 
-def es_medico(serie_norm):
+def es_medico(serie_norm, contiene=None):
     """Mascara booleana 'el INSTRUMENTO es de un medico', sobre una serie YA
-    normalizada (regla 4). `programas/poblacion` la memoiza por DataFrame con el
-    mismo token (`_instr_medico`), porque la pide 28 veces por pasada."""
-    return serie_norm.str.contains(TOKEN_MEDICO, regex=False, na=False)
+    normalizada (regla 4): contiene TOKEN_MEDICO y ninguno de TOKENS_NO_MEDICO.
+    `contiene(token) -> mascara` permite inyectar una version memoizada:
+    `programas/poblacion._instr_medico` la pide 28 veces por pasada."""
+    if contiene is None:
+        def contiene(t):
+            return serie_norm.str.contains(t, regex=False, na=False)
+    m = contiene(TOKEN_MEDICO)
+    for t in TOKENS_NO_MEDICO:
+        m = m & ~contiene(t)
+    return m
 
 
 def por_actividad(A, mascara):
