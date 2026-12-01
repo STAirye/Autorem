@@ -234,6 +234,17 @@ def test_sm_sin_consejeria_por_atencion():
     assert sorted(t["aten_id"]) == ["B2", "B3"], list(t["aten_id"])
 
 
+def test_consulta_sm_de_no_medico_se_acusa():
+    """Una «Consulta de salud mental» de un NO médico tributa según el Maestro (A04),
+    pero el A04 es solo médico: no entraba a ninguna casilla y el TP tampoco la
+    marcaba (auditoría 2026-12-01, M6). Ahora sale en su propia hoja; la del médico no."""
+    E = _run([_a("Consulta De Salud Mental", "JUAN", id="C1"),                   # psicólogo
+              _a("Consulta De Salud Mental", "ANA", id="C2", instr="Médico"),    # va al A04
+              _a("Controles Salud Mental", "SOFIA", id="C3", form=_FORM_OK)])    # no es consulta
+    t = E.attrs["tablas"]["Consulta_SM_no_Medico"]
+    assert list(t["aten_id"]) == ["C1"], list(t["aten_id"])
+
+
 def test_aten_id_numerico_como_iris():
     # IRIS trae el ATEN ID como número (683.016.530,00 en Excel), float en una fila.
     E = _run([_a("Controles Salud Mental", "ANA", id=683016530.0, form=_FORM_OK),

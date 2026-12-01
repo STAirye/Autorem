@@ -105,7 +105,7 @@ from programas.rem_utils import (norm, contiene_todos, contiene_alguno, por_acti
                                  clave_atencion, mes_anterior)
 from programas import trabajo_perdido as motor
 from programas.trabajo_perdido import COL_POR_MES as _COL_POR_MES   # noqa: F401 (tests)
-from modulos.rem_sm_actividades import mask_tributa_ada
+from modulos.rem_sm_actividades import mask_tributa_ada, es_medico_a04
 
 # Heurística SM-ish sobre la ACTIVIDAD (no exhaustiva, por diseño). Ampliable.
 _SMISH = ("mental", "demencia")
@@ -129,6 +129,11 @@ TRIBUTA_SM_REM = {norm(x) for x in
 #      formulario clínico «Control de Salud Mental» en la atención.
 #   2. Sin_Consejeria: Control / Consulta / VDI de SM sin consejería SM (A19a 97/99)
 #      en la misma atención.
+#   3. Consulta_SM_no_Medico: «Consulta de salud mental» registrada por alguien que NO
+#      es médico. Tributa según el Maestro (A04), pero el A04 es solo médico
+#      (`rem_sm_actividades.es_medico_a04`): no entraba a NINGUNA casilla y, como
+#      «tributa», tampoco salía acá. Se evaporaba de los dos reportes (auditoría
+#      2026-12-01, M6). Casi siempre es un CONTROL mal registrado como consulta.
 # Sobre la forma canónica de `cargar_atenciones` (1.9.17) cada FILA ya es una atención,
 # con todas sus actividades unidas por SEP_ACTIVIDADES: no hay groupby que hacer, son
 # máscaras por fila. Lo que SÍ hay que cuidar es la máscara de VARIOS tokens, que va
@@ -173,7 +178,7 @@ def _atenciones_sin(dm, marca, falta):
 
 
 def auditar_atenciones(d, dm, log=print):
-    """Las dos auditorías por ATENCIÓN sobre el ADA del mes `dm` (forma canónica: una
+    """Las tres auditorías por ATENCIÓN sobre el ADA del mes `dm` (forma canónica: una
     fila = una atención, en los dos formatos). Devuelve ({hoja: DataFrame}, [filas
     resumen], [avisos]). Sin FORMULARIOS CLINICOS (Monitoreo admin) la 1 NO se calcula:
     se avisa, nunca un 0 callado."""
@@ -198,6 +203,12 @@ def auditar_atenciones(d, dm, log=print):
     tablas["Sin_Consejeria"] = t.drop(columns="formularios")
     filas.append(("Atenciones con Control/Consulta/VDI SM sin consejeria SM", len(t)))
     log(f"[tp] {len(t)} atencion(es) con Control/Consulta/VDI SM SIN consejeria SM")
+    instr = dm["INSTR"] if "INSTR" in dm.columns else pd.Series("", index=dm.index)
+    t = _atenciones_sin(dm, contiene_todos(A, "consulta de salud mental"),
+                        es_medico_a04(instr.map(norm)))
+    tablas["Consulta_SM_no_Medico"] = t.drop(columns="formularios")
+    filas.append(("Atenciones con Consulta SM registrada por NO medico (no van al A04)", len(t)))
+    log(f"[tp] {len(t)} atencion(es) con Consulta SM de NO medico (fuera del A04)")
     return tablas, filas, avisos
 
 

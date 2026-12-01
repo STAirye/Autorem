@@ -302,6 +302,14 @@ def _a2(A, tele, patron):
                                                          else ~_all(s, "teleconsultoria")))
 
 
+def es_medico_a04(instr_n):
+    """INSTRUMENTO (ya normalizado) que cuenta para el A04 (consulta medica SM). UN
+    lugar: el Trabajo Perdido acusa la «Consulta de salud mental» que NO cumple esto
+    (auditoria 2026-12-01, M6), y si los dos criterios se apartan queda un hueco
+    callado entre lo que se cuenta y lo que se acusa."""
+    return instr_n == "MEDICO"
+
+
 def _ada_eventos(dm):
     """Eventos del ADA (mes filtrado). Conteo por ATEN ID: dedup (casilla,sub,id)."""
     if dm.empty:
@@ -325,7 +333,7 @@ def _ada_eventos(dm):
     #     remotas de salud mental por videollamada» -> A32F2-Llamadas = False, porque el
     #     ~videollamada de `_llamada` lee la palabra en la actividad HERMANA.
     specs = [
-        ("A04", "", (I == "MEDICO") & _all(A, "consulta de salud mental")),
+        ("A04", "", es_medico_a04(I) & _all(A, "consulta de salud mental")),
         ("A06", "", _all(A, "controles salud mental")),
         ("A19a", "97", _all(A, "prioridad - con integrante con problema de salud mental")),
         ("A19a", "99", _all(A, "prioridad - con integrante con demencia")),
