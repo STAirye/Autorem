@@ -460,18 +460,22 @@ def _mes_offset(corte, n_meses):
 _TOKENS_MEMO = (None, None)   # (weakref al df, {(columna, token): mascara})
 
 
-def _tok(df, col, token):
-    """Mascara booleana '`df[col]` contiene `token`', cacheada por DataFrame (ver arriba).
-    `regex=False` como `rem_utils.es_medico`: todos los tokens son literales."""
+def _memo(df, clave, calcular):
+    """Mascara `calcular()` cacheada por DataFrame bajo `clave` (ver arriba)."""
     global _TOKENS_MEMO
     ref, cache = _TOKENS_MEMO
     if cache is None or ref() is not df:
         cache = {}
         _TOKENS_MEMO = (weakref.ref(df), cache)
-    clave = (col, token)
     if clave not in cache:
-        cache[clave] = df[col].str.contains(token, regex=False, na=False)
+        cache[clave] = calcular()
     return cache[clave].copy()
+
+
+def _tok(df, col, token):
+    """Mascara booleana '`df[col]` contiene `token`' (literal), cacheada por DataFrame."""
+    return _memo(df, (col, token),
+                 lambda: df[col].str.contains(token, regex=False, na=False))
 
 
 def _instr_medico(df):
@@ -480,7 +484,7 @@ def _instr_medico(df):
     El criterio (que tokens, con que semantica) NO vive aca: es `rem_utils.es_medico`,
     el mismo que usa el A23. Este modulo solo le inyecta la memo, porque lo pide 28
     veces por pasada."""
-    return es_medico(None, contiene=lambda t: _tok(df, "INSTR_n", t))
+    return _memo(df, ("INSTR_n", es_medico), lambda: es_medico(df["INSTR_n"]))
 
 
 def _estado_dx(df, dx, estado, corte, mes_ini, mes_fin, *, instrumento=True,

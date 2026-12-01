@@ -322,8 +322,10 @@ def test_paramedico_no_es_medico():
     import pandas as pd
     from programas.rem_utils import es_medico, norm
     valores = ["Médico", "Médico General", "MEDICO PSIQUIATRA", "Técnico Paramédico",
-               "Auxiliar Paramédico", "Paramédico", "Técnico en Enfermería", "Psicólogo(a)", ""]
-    esperado = [True, True, True, False, False, False, False, False, False]
+               "Auxiliar Paramédico", "Paramédico", "Técnico en Enfermería", "Psicólogo(a)", "",
+               "Médica", "Médico(a)", "Tecnólogo Médico", "Medicina General"]
+    esperado = [True, True, True, False, False, False, False, False, False,
+                True, True, False, False]
     s = pd.Series(valores).map(norm)
     assert list(es_medico(s)) == esperado
     assert list(pob._instr_medico(pd.DataFrame({"INSTR_n": s}))) == esperado

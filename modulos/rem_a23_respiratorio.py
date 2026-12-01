@@ -493,7 +493,7 @@ def cargar_otros(entrada, log=print):
             "legible, así que no se puede saber qué período cubre.\n\n"
             "Revisa que sea el export correcto y que esté SIN modificar "
             "(una columna de fecha reformateada a mano rompe la lectura).")
-    d["_med"] = es_medico(d["INSTR"].map(norm))   # criterio unico: rem_utils.TOKEN_MEDICO
+    d["_med"] = es_medico(d["INSTR"].map(norm))   # criterio unico: rem_utils.es_medico
     d.attrs["condiciones_incompletas"] = incompletas
     return d, col
 

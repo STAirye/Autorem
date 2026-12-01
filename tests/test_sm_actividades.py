@@ -139,6 +139,24 @@ def test_a04_solo_medico():
     assert _cell(t["A04_Consultas_Medicas"], "Consulta", "Salud Mental", "Mujeres") == 1
 
 
+def test_medico_con_especialidad_cuenta_igual_en_a04_y_a06_y_se_avisa():
+    """A04 pedía `== "MEDICO"` y el A06 un prefijo: un «Médico Psiquiatra» contaba en
+    uno y no en el otro (auditoría 2026-12-01, M7). Ahora Médico/Médica con o sin
+    especialidad cuenta en los dos, y la especialidad se avisa en la LEEME (REVISAR)."""
+    E, t = _run([
+        {"run": "A", "id": "1", "fecha": date(2026, 7, 3), "act": "Consulta De Salud Mental  ;",
+         "instr": "Médico Psiquiatra", "sexo": "Mujer", "edad": 30},
+        {"run": "B", "id": "2", "fecha": date(2026, 7, 4), "act": "Consulta De Salud Mental  ;",
+         "instr": "Médica", "sexo": "Mujer", "edad": 30},
+        {"run": "C", "id": "3", "fecha": date(2026, 7, 5), "act": "Controles Salud Mental  ;",
+         "instr": "Médico Psiquiatra", "sexo": "Hombre", "edad": 40},
+    ])
+    assert _n(E, "A04") == 2
+    assert _cell_row(t["A06_Controles"], "Profesional", "Médico/a")["Ambos"] == 1
+    av = next((a for a in E.attrs["avisos"] if a[0].startswith("Estamento medico")), None)
+    assert av is not None and "MEDICO PSIQUIATRA (2)" in av[2], av
+
+
 # -- A06: controles por estamento + SENAME excluido --
 def test_a06_controles_estamento_y_sename():
     E, t = _run([

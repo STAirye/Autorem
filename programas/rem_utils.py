@@ -1523,32 +1523,39 @@ def contiene_alguno(serie, subs):
     return m
 
 
-# Token del estamento MEDICO dentro de INSTRUMENTO, ya normalizado. Es el criterio que
+# Criterio del estamento MEDICO sobre INSTRUMENTO, ya normalizado. Es el criterio que
 # decide la poblacion SALA / Seccion G del A23 y, via `exigir_medico`, el `¿Ingresado?`
 # del P6 -- y la Brecha_Medico es por definicion la DIFERENCIA entre dos pasadas de este
 # mismo criterio. Estaba escrito a mano en cuatro lugares, con tres ortografias y sin
 # ponerse de acuerdo en `regex=`: si RAYEN cambia la etiqueta (un 'PARAMEDICO' que haya
 # que excluir, una variante nueva), el que la arregle tiene que encontrar UN lugar.
-TOKEN_MEDICO = "MEDIC"
-# ... salvo los estamentos TECNICOS: «Técnico Paramédico» / «Auxiliar Paramédico»
-# contienen MEDIC y existen en RAYEN. Hoy no registran actividades de los REM que usan
-# este criterio, pero sí de otros, y la herramienta apunta a cualquier programa
-# (auditoria 2026-12-01, M1: hasta 2.1.1 un paramedico contaba como medico).
-TOKENS_NO_MEDICO = ("PARAMEDIC", "TECNICO", "AUXILIAR")
+# Desde 2.1.2 (auditoria 2026-12-01, M7) el criterio es UNO para todos (A23, P6, A04,
+# A06): el INSTRUMENTO EMPIEZA con MEDICO o MEDICA, con o sin algo detras
+# («Medico Psiquiatra», «Medica General», «Medico(a)»). Anclado al inicio, y no la
+# subcadena MEDIC de antes: esa capturaba «Tecnico/Auxiliar Paramedico» (M1) y
+# «Tecnologo Medico», estamentos que existen en RAYEN y registran actividades de otros
+# REM. El SM usaba OTRO criterio (`== "MEDICO"` en el A04, prefijo en el A06).
+_RE_MEDICO = re.compile(r"MEDIC[OA](?![A-Z])")
+# Medico con algo mas que el genero: una especialidad u otra palabra de 2+ letras.
+# Cuenta como medico, pero se AVISA (decision del autor): es una etiqueta que RAYEN
+# no baja hoy y conviene mirarla la primera vez que aparece.
+_RE_MEDICO_CON_APELLIDO = re.compile(r"MEDIC[OA]\W+[A-Z]{2,}")
 
 
-def es_medico(serie_norm, contiene=None):
+def es_medico_txt(instr_n):
+    """`es_medico` para UN valor ya normalizado."""
+    return bool(_RE_MEDICO.match(instr_n or ""))
+
+
+def es_medico(serie_norm):
     """Mascara booleana 'el INSTRUMENTO es de un medico', sobre una serie YA
-    normalizada (regla 4): contiene TOKEN_MEDICO y ninguno de TOKENS_NO_MEDICO.
-    `contiene(token) -> mascara` permite inyectar una version memoizada:
-    `programas/poblacion._instr_medico` la pide 28 veces por pasada."""
-    if contiene is None:
-        def contiene(t):
-            return serie_norm.str.contains(t, regex=False, na=False)
-    m = contiene(TOKEN_MEDICO)
-    for t in TOKENS_NO_MEDICO:
-        m = m & ~contiene(t)
-    return m
+    normalizada (regla 4). `poblacion._instr_medico` la memoiza por DataFrame."""
+    return serie_norm.str.match(_RE_MEDICO.pattern, na=False)
+
+
+def medico_con_apellido(serie_norm):
+    """Mascara: medico (cuenta) cuyo INSTRUMENTO trae algo mas que Medico/Medica."""
+    return serie_norm.str.match(_RE_MEDICO_CON_APELLIDO.pattern, na=False)
 
 
 def por_actividad(A, mascara):

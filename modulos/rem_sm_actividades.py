@@ -51,6 +51,7 @@ from programas.rem_utils import (norm, edad_anios, cargar_atenciones, cargar_can
                                  resolver_columnas, contiene_todos as _all,
                                  contiene_alguno as _any,
                                  marcar_demografia, gestante_runs, trans_por_run, clave_run,
+                                 es_medico, es_medico_txt, medico_con_apellido,
                                  demografia_por_run,
                                  atenid_multiprofesional, _rango_mes, filtrar_mes, opcional,
                                  grid as _grid, _mujer, _hombre, _band_idx, _isum,
@@ -148,7 +149,7 @@ def cargar_grupal(entrada, log=print):
 def _estamento_rem(instr):
     """INSTRUMENTO del reporte -> fila de estamento del template A06."""
     n = norm(instr)
-    if n == "MEDICO" or n.startswith("MEDICO "):
+    if es_medico_txt(n):          # MISMO criterio que el A04 (M7)
         return "Médico/a"
     if "PSICOLOG" in n:
         return "Psicólogo/a"
@@ -306,8 +307,12 @@ def es_medico_a04(instr_n):
     """INSTRUMENTO (ya normalizado) que cuenta para el A04 (consulta medica SM). UN
     lugar: el Trabajo Perdido acusa la «Consulta de salud mental» que NO cumple esto
     (auditoria 2026-12-01, M6), y si los dos criterios se apartan queda un hueco
-    callado entre lo que se cuenta y lo que se acusa."""
-    return instr_n == "MEDICO"
+    callado entre lo que se cuenta y lo que se acusa. Desde 2.1.2 es
+    `rem_utils.es_medico` (Medico/Medica, con o sin especialidad), el mismo del A06
+    (`_estamento_rem`), el A23 y el P6 (auditoria 2026-12-01, M7): hasta ahi el A04
+    pedia `== "MEDICO"` y el A06 un prefijo, y un «Medico Psiquiatra» contaba en uno
+    y no en el otro."""
+    return es_medico(instr_n)
 
 
 def _ada_eventos(dm):
@@ -632,6 +637,17 @@ def _cargar(ada, grupal=None, inscritos=None, multiprofesional=None, log=print, 
         casilla="ADA (fuente de las casillas SM)", archivos=d.attrs.get("fuente_mezcla"))
     if _av:
         avisos.append(_av)
+    # Medico CON algo detras («Medico Psiquiatra»): cuenta como medico en A04/A06, pero
+    # se avisa -- RAYEN hoy baja «Medico» a secas, y una etiqueta nueva se mira la 1a
+    # vez (decision del autor, auditoria 2026-12-01, M7).
+    if "INSTR" in d.columns:
+        instr_n = d["INSTR"].map(norm)
+        con_ap = instr_n[medico_con_apellido(instr_n)].value_counts()
+        if len(con_ap):
+            avisos.append(("Estamento medico (A04, A06)", "REVISAR",
+                           "INSTRUMENTO de medico con especialidad u otra palabra, contado "
+                           "como medico: " + "; ".join(f"{k} ({v})" for k, v in con_ap.items()),
+                           "Confirmar que sean medicos; si alguno no lo es, avisar al dev"))
     fuentes = [Path(p).name for p in (ada if isinstance(ada, (list, tuple)) else [ada])]
     if grupal is not None:
         fuentes += [Path(p).name for p in (grupal if isinstance(grupal, (list, tuple)) else [grupal])]
