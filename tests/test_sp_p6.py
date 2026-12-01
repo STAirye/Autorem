@@ -574,6 +574,21 @@ def test_depresion_bucket_y_d5_subtipo_vacio_no_tributa():
     assert "Dx activo sin subtipo registrado/reconocible" in _motivos(r)
 
 
+def test_subtipo_en_blanco_no_pisa_el_anterior():
+    """El subtipo es la última respuesta NO vacía, como el DAX: un seguimiento posterior
+    sin el subtipo no lo borra (auditoría 2026-12-01, M5). Hasta 2.1.1 la persona caía a
+    Revisar_Clinico «sin subtipo» y salía de la fila de su gravedad."""
+    P = _poblacion([
+        {"rut": "11111111-1", "fecha": date(2026, 6, 1),
+         **{_Q[18]: "SI", _Q[19]: "19.- INGRESO", _Q[20]: "Depresión Grave"}},
+        {"rut": "11111111-1", "fecha": date(2026, 7, 1),
+         **{_Q[18]: "SI", _Q[19]: "19.- SEGUIMIENTO"}},                 # subtipo en blanco
+    ], [{"rut": "11111111-1"}], ada_filas=[_sm("11111111-1")])
+    r = _p6(P)
+    assert _fila_p6(r["grid"], 27)["Ambos"] == 1
+    assert "Dx activo sin subtipo registrado/reconocible" not in _motivos(r)
+
+
 def test_ansiedad_reusa_override_subtipo_panico_no_fobia():
     P = _poblacion([
         {"rut": "11111111-1", "fecha": date(2026, 7, 1),

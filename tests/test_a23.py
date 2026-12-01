@@ -149,6 +149,21 @@ def test_sala_bajo_control():
     assert f.loc["E", "SALA EPOC"] == "SI" and f.loc["E", "SALA EPOC Tipo"] == "Tipo A"
 
 
+def test_encuesta_calidad_de_vida_en_blanco_no_pisa_la_del_mes():
+    """Dos formularios del mes, el 2o con la encuesta en blanco: el resultado del 1o se
+    mantiene, como el DAX (auditoría 2026-12-01, M5)."""
+    aten = _mk([
+        {"NUMERO TIPO IDENTIFICACION": "E", "FECHA ATENCION": date(2026, 7, 12), "INSTRUMENTO": "Médico", "FECHA DE NACIMIENTO": date(1970, 1, 1)},
+        _RESP,
+    ])
+    base = {"RUN": "E", "INSTR": "Médico", "EPOC_p": "Si", "EPOC_tipo": "Tipo A",
+            "EPOC_ctrl": "Controlado", "EPOC_est": "Seguimiento"}
+    otros = _mk_otros([{**base, "FECHA": date(2026, 7, 3), "CDV": "Buena"},
+                       {**base, "FECHA": date(2026, 7, 20)}], nombre="otros_cdv.xlsx")
+    f = a23.procesar(aten, otros=otros, mes=(2026, 7), log=lambda *a: None).set_index("RUN")
+    assert f.loc["E", "REMA23 Encuesta calidad de vida"] == "Buena"
+
+
 def test_seccion_g_inasistentes():
     """Inasistente a control de crónico = padece+estado válido y última Fecha
     Próximo Control vencida > umbral(edad) al corte (último día del mes reportado)."""

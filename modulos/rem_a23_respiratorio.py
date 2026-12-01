@@ -297,7 +297,11 @@ def procesar(entrada, otros=None, estrat=None, inasistentes=None, mes=None, log=
         vdi = fer.pop("REMA23 VDI Respi (aten)").eq("SI") & fer["SALA Ingresado"].eq("SI")
         fer["REMA23 VDI Respi"] = _sino_mask(vdi)
         om = od[(od["FECHA"] >= ini) & (od["FECHA"] <= fin)]
-        cdv = om.sort_values("FECHA").groupby("RUN")["CDV"].last()
+        # Ultimo resultado NO vacio del mes, como el DAX (TOPN DESC: un valor le gana
+        # a ""). Sin el replace, un 2o formulario del mes con la encuesta en blanco
+        # borraba la del 1o (auditoria 2026-12-01, M5; mismo arreglo que la demografia).
+        cdv = (om.assign(CDV=om["CDV"].replace("", pd.NA)).sort_values("FECHA")
+               .groupby("RUN")["CDV"].last())
         fer["REMA23 Encuesta calidad de vida"] = cdv.reindex(fer.index).fillna("")
         log(f"[a23] SALA Ingresado={(fer['SALA Ingresado']=='SI').sum()} | "
             f"ASMA={(fer['SALA ASMA']=='SI').sum()} EPOC={(fer['SALA EPOC']=='SI').sum()} "

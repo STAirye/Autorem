@@ -99,7 +99,7 @@ que Claude Code carga solo cuando trabaja con archivos de esa carpeta. Los `§N`
 
 ## 2. Estado actual del repo
 
-Versión **2.1.1** (§9). **415 tests.**
+Versión **2.1.1** (§9). **417 tests.**
 
 **Qué es compartido y qué es modular:**
 - **Compartido — `programas/`:** primitivas (`rem_utils`), eje de formato IRIS/Admin
@@ -333,11 +333,6 @@ semilla de Cardiovascular, SSyR y Dependencia es esa misma spec.
   | `detectar_formato` / `detectar_formato_filas`: forwarders de una línea a `formatos.detectar_eje*`, misma clase de envoltorio vacío que la ronda 12 borró. Un solo llamador externo (`a05.py:122`) | `rem_saludmental:305,310` |
 
 **Dev / repo**
-- **`groupby().last()` sobre columnas que RAYEN deja en `''`** (anotado al implementar la
-  2.0.17): `last()` salta NA pero NO `''`, así que una última fila en blanco pisa el dato de
-  las anteriores. En el A23 (demografía) se arregló en 2.0.17; tienen la misma forma y la
-  suite no los toca `poblacion.py:532,724` y a23 `:295,:596,:674`. Revisar si sus columnas
-  pueden venir `''` en la última fila.
 - **`tools/correr_tests.py` revienta con `UnicodeEncodeError` (cp1252)** al imprimir la
   salida de un grupo que falla con un carácter fuera de cp1252, y oculta QUÉ test falló.
   Mientras tanto: `PYTHONIOENCODING=utf-8 python -m pytest tests`.

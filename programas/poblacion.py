@@ -494,8 +494,9 @@ def _estado_dx(df, dx, estado, corte, mes_ini, mes_fin, *, instrumento=True,
 
     Devuelve DataFrame indexado por RUN: 'activo_base' (bool, antes del egreso —
     para la auditoría §4.3), 'estado' ('Activo'/'Egresado'/''), 'subtipo'/
-    'subtipo2' (valor CRUDO del último formulario activo; D5: no se filtra acá
-    si viene vacío — eso lo decide quien consume la tabla), y 'instr'/'fecha'
+    'subtipo2' (valor CRUDO de la última respuesta NO VACÍA a esa pregunta, de
+    cualquier formulario hasta el corte, como el DAX; vacío solo si nunca se
+    registró — eso lo decide quien consume la tabla), y 'instr'/'fecha'
     (INSTRUMENTO y FECHA del formulario que ganó — los usa Brecha_Medico, §8.6,
     para decir QUIÉN registró el dx y HACE CUÁNTO)."""
     qd, qe = f"q{dx}_n", f"q{estado}_n"
@@ -517,10 +518,8 @@ def _estado_dx(df, dx, estado, corte, mes_ini, mes_fin, *, instrumento=True,
     # `groupby().last()` trabaja columna por columna. Medido sobre 30k x 130: 0.22 s ->
     # 0.008 s por llamada, con los dos resultados comparados fila a fila.
     # OJO si algun dia se lee otra columna de `activos`: hay que agregarla ACA.
-    cols = [c for c in ("RUN", "FECHA", "INSTR",
-                        f"q{subtipo}" if subtipo else None,
-                        f"q{subtipo2}" if subtipo2 else None)
-            if c and c in df.columns]
+    # (El subtipo ya no sale de aca: ver abajo, `_ultimo_no_vacio`.)
+    cols = [c for c in ("RUN", "FECHA", "INSTR") if c in df.columns]
     activos = (df.loc[cond_ing & (df["FECHA"] <= corte), cols]
               .sort_values("FECHA").groupby("RUN").last())
     egresados_mes = set(df.loc[cond_egr & df["FECHA"].between(mes_ini, mes_fin), "RUN"])
@@ -529,12 +528,15 @@ def _estado_dx(df, dx, estado, corte, mes_ini, mes_fin, *, instrumento=True,
     out["activo_base"] = out.index.isin(activos.index)
     out["estado"] = np.where(out.index.isin(egresados_mes), "Egresado",
                              np.where(out["activo_base"], "Activo", ""))
-    if subtipo:
-        col = f"q{subtipo}"
-        out["subtipo"] = activos[col].reindex(out.index) if col in activos.columns else ""
-    if subtipo2:
-        col2 = f"q{subtipo2}"
-        out["subtipo2"] = activos[col2].reindex(out.index) if col2 in activos.columns else ""
+    # Subtipo = ultima respuesta NO VACIA a esa pregunta, de CUALQUIER formulario hasta el
+    # corte -- como el DAX (`SM Depresion Gravedad (form)` y gemelos: `<>""` y LASTDATE,
+    # sin exigir ingreso/seguimiento ni medico). Hasta 2.1.1 salia del ultimo formulario
+    # ACTIVO aunque viniera en blanco: un seguimiento sin el subtipo pisaba el «Leve» de
+    # antes y la persona caia a Revisar_Clinico (auditoria 2026-12-01, M5).
+    for n, nombre in ((subtipo, "subtipo"), (subtipo2, "subtipo2")):
+        if n:
+            out[nombre] = (_ultimo_no_vacio(df, n, corte).reindex(out.index)
+                           if f"q{n}" in df.columns else "")
     out["instr"] = activos["INSTR"].reindex(out.index) if "INSTR" in activos.columns else ""
     out["fecha"] = activos["FECHA"].reindex(out.index) if "FECHA" in activos.columns else pd.NaT
     return out
@@ -698,6 +700,15 @@ def _verificar_cobertura_fechas(form, d_ada, corte, log):
             "reportado no estan en el archivo",
             f"Descargar el historico del formulario SM hasta {corte:%Y-%m}"))
     return avisos
+
+
+def _ultimo_no_vacio(form, pregunta, corte):
+    """Valor CRUDO de la ultima respuesta NO vacia a `pregunta`, por RUN, hasta `corte`.
+    Vacio = `norm` vacio (la `q<N>_n`, regla 4), no un `!= ""` a mano."""
+    q, qn = f"q{pregunta}", f"q{pregunta}_n"
+    lleno = form[qn].ne("") if qn in form.columns else form[q].map(norm).ne("")
+    return (form.loc[lleno & (form["FECHA"] <= corte), ["RUN", "FECHA", q]]
+            .sort_values("FECHA").groupby("RUN")[q].last())
 
 
 def _ultima_respuesta(form, pregunta, corte):
