@@ -29,8 +29,10 @@ QUE BLOQUEA
 
 QUE DEJA PASAR (placeholders obvios, para tests y documentacion)
   - digitos todos iguales:            11111111-1, 22222222-2 ...
-  - cuerpo que empieza en 1000:       10000001-K ... (relleno de fixtures)
   - todos ceros:                      00000000-0
+  Nada mas. Hasta 2.1.1 tambien pasaba todo cuerpo que empezara en 1000, y ese
+  rango tiene RUTs reales (auditoria 2026-12-01, M12). Un test que necesita un RUT
+  con DV VALIDO lo arma al correr con `dv()`; nunca se escribe literal.
 
 INSTALACION
     python tools/hook_pre_commit_rut.py --instalar
@@ -67,7 +69,7 @@ def dv(cuerpo):
 
 
 def es_placeholder(cuerpo):
-    return len(set(cuerpo)) == 1 or cuerpo.startswith("1000") or set(cuerpo) == {"0"}
+    return len(set(cuerpo)) == 1   # incluye todo ceros
 
 
 def sospechosos(texto):

@@ -47,7 +47,15 @@ def test_dv_que_no_cuadra_no_se_detecta():
 
 
 def test_placeholder_canonico_pasa():
-    assert sospechosos("11111111-1 y 11.111.111-1") == set()
+    assert sospechosos("11111111-1 y 11.111.111-1 y 00000000-0") == set()
+
+
+def test_cuerpo_1000_ya_no_es_placeholder():
+    """El rango que empieza en 1000 tiene RUTs reales; hasta 2.1.1 pasaba entero
+    (auditoria 2026-12-01, M12)."""
+    cuerpo = "10000" + "001"
+    rut = f"{cuerpo}-{dv(cuerpo)}"
+    assert sospechosos(rut) == {rut}
 
 
 def test_archivo_renombrado_tambien_se_revisa(tmp_path, monkeypatch):

@@ -101,7 +101,9 @@ en un comentario: **la malla tenía el tamaño equivocado**.
 
 **Desenlace:** jurídica del SSMC confirmó que, sin información clínica asociada, no
 requiere acciones formales. **La regla queda igual:** un RUT nunca es un buen ejemplo.
-Usar `11111111-1`, y para fixtures un cuerpo que empiece en `1000` con el DV calculado.
+Usar `11111111-1`. Un fixture que necesita un RUT con DV **válido** lo arma al correr
+(`f"{cuerpo}-{dv(cuerpo)}"`), nunca escrito en el archivo. Hasta la 2.1.1 el hook dejaba
+pasar los cuerpos que empiezan en `1000`, pero ese rango tiene RUTs reales (auditoría M12).
 
 ### §8.2 Los hooks (cuatro checks)
 
