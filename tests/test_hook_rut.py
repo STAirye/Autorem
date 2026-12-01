@@ -1,0 +1,67 @@
+# -*- coding: utf-8 -*-
+# This code was generated with the assistance of Claude Opus 5.5 (Anthropic).
+# The human author reviewed, modified, and integrated the code.
+# Author: Simon Tobar - CESFAM Dr. Luis Ferrada Urzua (APS, SSMC)
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Pruebas del detector anti-RUT (tools/hook_pre_commit_rut.py, CLAUDE.md §8.2).
+
+Los RUT de prueba se ARMAN en runtime con `dv()` a partir de un cuerpo: escribir uno
+con DV valido en este archivo lo haria bloquear por su propio hook."""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import _aislar_cache   # noqa: E402,F401  (PRIMERO: nunca tocar el ~/.autorem real)
+
+from tools.hook_pre_commit_rut import dv, sospechosos   # noqa: E402
+
+_CUERPO = "23456789"   # 8 digitos, no placeholder
+
+
+def _con_puntos(cuerpo):
+    """'23456789' -> '23.456.789' (y '2345678' -> '2.345.678')."""
+    c = cuerpo[::-1]
+    return ".".join(c[i:i + 3] for i in range(0, len(c), 3))[::-1]
+
+
+def test_rut_contiguo_se_detecta():
+    rut = f"{_CUERPO}-{dv(_CUERPO)}"
+    assert sospechosos(f"el RUT {rut} aca") == {rut}
+
+
+def test_rut_con_puntos_se_detecta():
+    """El formato con puntos de miles es como se escribe un RUT en Chile, y hasta
+    2.0.31 pasaba el hook (auditoria 2026-12-01, H3)."""
+    for cuerpo in (_CUERPO, _CUERPO[1:]):          # 8 y 7 digitos
+        rut = f"{_con_puntos(cuerpo)}-{dv(cuerpo)}"
+        assert sospechosos(f"el RUT {rut} aca") == {f"{cuerpo}-{dv(cuerpo)}"}, rut
+
+
+def test_dv_que_no_cuadra_no_se_detecta():
+    malo = "0" if dv(_CUERPO) != "0" else "1"
+    assert sospechosos(f"{_con_puntos(_CUERPO)}-{malo}") == set()
+    assert sospechosos(f"{_CUERPO}-{malo}") == set()
+
+
+def test_placeholder_canonico_pasa():
+    assert sospechosos("11111111-1 y 11.111.111-1") == set()
+
+
+def _main():
+    pruebas = [v for k, v in sorted(globals().items())
+               if k.startswith("test_") and callable(v)]
+    fallos = 0
+    for fn in pruebas:
+        try:
+            fn(); print(f"PASS  {fn.__name__}")
+        except AssertionError as e:
+            fallos += 1; print(f"FAIL  {fn.__name__} -> {e or 'assert'}")
+    print(f"{len(pruebas) - fallos}/{len(pruebas)} OK")
+    return 1 if fallos else 0
+
+
+if __name__ == "__main__":
+    sys.exit(_main())

@@ -23,7 +23,7 @@ Nace de un incidente real (sep-2026): un RUT de una persona real vivio como
 publico. Hubo que reescribir el historial y recrear el repositorio.
 
 QUE BLOQUEA
-  Cualquier cadena con forma de RUT (NNNNNNNN-D) cuyo DIGITO VERIFICADOR CUADRE
+  Cualquier cadena con forma de RUT (NNNNNNNN-D o NN.NNN.NNN-D) cuyo DIGITO VERIFICADOR CUADRE
   (modulo 11), en el contenido de los archivos staged Y en el mensaje de commit.
   Validar el DV es lo que distingue un RUT plausible de un placeholder cualquiera.
 
@@ -47,7 +47,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-RUT = re.compile(r"\b(\d{7,9})-([\dkK])\b")
+# Cuerpo contiguo (11111111-1) o con puntos de miles (11.111.111-1 / 1.111.111-4),
+# que es como se ESCRIBE un RUT en Chile. Hasta 2.0.31 solo el contiguo: el RUT con
+# puntos pasaba el hook (auditoria 2026-12-01, H3). Los puntos se sacan antes del DV.
+RUT = re.compile(r"\b(\d{1,2}(?:\.\d{3}){2}|\d{7,9})-([\dkK])\b")
 
 BIN = (".xlsx", ".xlsm", ".xls", ".gz", ".png", ".jpg", ".jpeg", ".pdf",
        ".exe", ".pyc", ".zip")
@@ -71,6 +74,7 @@ def sospechosos(texto):
     """RUTs con DV valido que NO son placeholders obvios."""
     out = set()
     for cuerpo, d in RUT.findall(texto or ""):
+        cuerpo = cuerpo.replace(".", "")
         if not es_placeholder(cuerpo) and d.upper() == dv(cuerpo):
             out.add(f"{cuerpo}-{d}")
     return out
