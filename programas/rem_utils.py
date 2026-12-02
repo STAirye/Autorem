@@ -7,7 +7,7 @@
 # Author: Simón Tobar — CESFAM Dr. Luis Ferrada Urzúa (APS, SSMC)
 # Copyright (C) 2026 Simón Tobar
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Version: 2.1.3
+# Version: 2.1.4
 #
 # This program is free software: you can redistribute it and/or modify it
 # under the terms of the GNU General Public License as published by the
@@ -44,12 +44,17 @@ from pathlib import Path   # reexport de conveniencia para los módulos
 # Convención X.Y.Z (ver CLAUDE.md §9):
 #   X = arquitectura grande o plantillas REM de un año nuevo · Y = módulo/reporte nuevo
 #   · Z = corrección. Cada .py lleva en su header la versión de SU último cambio.
-VERSION = "2.1.3"
+VERSION = "2.1.4"
 
 # openpyxl es la única dependencia externa real. En el .exe va empaquetado;
 # corriendo como .py suelto puede faltar -> los módulos avisan con instrucciones.
 try:
     import openpyxl
+    import openpyxl.reader.excel as _rx
+    # Nunca usamos las imagenes/graficos de un export (el logo del banner de RAYEN): un
+    # dibujo que apunta a un xl/media/ ausente del zip hacia reventar la carga entera
+    # con KeyError (2.1.4). Se anula esa lectura en vez de depender de que el zip este sano.
+    _rx.find_images = lambda *a, **k: ([], [])
     OPENPYXL_OK = True
     OPENPYXL_ERR = ""
 except ImportError as _e:

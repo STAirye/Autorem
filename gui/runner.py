@@ -7,7 +7,7 @@
 # Author: Simon Tobar - CESFAM Dr. Luis Ferrada Urzua (APS, SSMC)
 # Copyright (C) 2026 Simon Tobar
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Version: 2.0.30
+# Version: 2.1.4
 #
 # This program is free software: you can redistribute it and/or modify it
 # under the terms of the GNU General Public License as published by the
@@ -200,6 +200,22 @@ def es_error_formato(e):
     return isinstance(e, (zipfile.BadZipFile,) + ((InvalidFileException,) if InvalidFileException else ()))
 
 
+def es_error_lectura(e):
+    """True si el .xlsx ES un zip pero le falta una parte interna (`KeyError: 'There is
+    no item named ... in the archive'`): casi siempre una descarga/sincronizacion a medias
+    (OneDrive, §13) o un archivo guardado mal. No es un bug del programa."""
+    return isinstance(e, KeyError) and "in the archive" in str(e)
+
+
+_MSG_LECTURA = (
+    "No pude leer el archivo: está incompleto o dañado (le falta una parte interna).\n\n"
+    "Suele pasar cuando OneDrive no terminó de sincronizarlo o la descarga quedó a medias.\n\n"
+    "Prueba esto, en orden:\n"
+    "  1. Espera a que OneDrive termine de sincronizar y reintenta.\n"
+    "  2. Vuelve a descargar el export desde RAYEN/IRIS.\n"
+    "  3. Como último recurso, ábrelo en Excel y «Guardar como» .xlsx.")
+
+
 def motivo_fuente(e):
     """Una linea CORTA para el BannerFuente cuando no se pudo abrir el archivo al
     elegirlo. Sale del mismo arbol de `isinstance` que `manejar_error`, a proposito:
@@ -211,6 +227,8 @@ def motivo_fuente(e):
         return "No pude abrirlo: está abierto en Excel o bloqueado por la sincronización en la nube."
     if es_error_formato(e):
         return "No es un .xlsx real (suele ser un .xls o un .html disfrazado)."
+    if es_error_lectura(e):
+        return "Archivo incompleto o dañado (¿OneDrive a medio sincronizar?)."
     if isinstance(e, sm.ArchivoInvalido):
         return str(e).split("\n")[0]
     return f"No pude abrir el archivo ({type(e).__name__}); el detalle, al procesar."
@@ -257,6 +275,9 @@ def manejar_error(e, log, messagebox):
     elif es_error_formato(e):
         log(f"[formato no soportado] {e}")
         messagebox.showerror("No es un .xlsx", _MSG_NO_XLSX)
+    elif es_error_lectura(e):
+        log(f"[error de lectura] {type(e).__name__}: {e}")
+        messagebox.showerror("Error de lectura", _MSG_LECTURA)
     else:
         error_inesperado(e, log, messagebox)
 

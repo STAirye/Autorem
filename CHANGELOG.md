@@ -10,6 +10,20 @@ reporte nuevo · `Z` = corrección (reinicia al subir `Y`).
 Tipos de cambio: **Agregado** (nuevo) · **Cambiado** · **Corregido** ·
 **Eliminado** · **Seguridad**.
 
+## [2.1.4] — 2026-12-02
+
+### Corregido
+- **Un export cuyo dibujo apunta a una imagen ausente del zip** (`xl/media/image1.png`;
+  típico de una sincronización de OneDrive a medias) reventaba el A05 con «Error
+  inesperado» (`KeyError` de openpyxl al cargar el logo del banner). Nunca usamos las
+  imágenes: `rem_utils` anula `find_images` de openpyxl, y la carga pasa.
+
+### Agregado
+- **Diálogo «Error de lectura»** (`runner.es_error_lectura`) para un `KeyError` de zip
+  («no item named … in the archive»): explica que el archivo está incompleto o dañado y
+  qué probar (esperar la sincronización, re-descargar, re-guardar). El banner de la fuente
+  lo resume igual. +2 tests.
+
 ## [2.1.3] — 2026-12-02
 
 ### Agregado

@@ -246,6 +246,54 @@ def test_motivo_fuente_sigue_las_mismas_ramas_que_manejar_error():
     assert "ValueError" in motivo_fuente(ValueError("cualquiera"))
 
 
+def test_xlsx_con_imagen_ausente_del_zip_se_carga_igual(tmp_path):
+    """2.1.4: el banner de RAYEN trae un dibujo que apunta a xl/media/image1.png; si la
+    sincronizacion deja el zip sin esa parte, openpyxl reventaba con KeyError. Nunca usamos
+    las imagenes: la carga tiene que pasar y entregar los datos intactos."""
+    import zipfile
+    import openpyxl
+    from openpyxl.drawing.image import Image
+    from PIL import Image as PImage
+    import programas.rem_utils  # noqa: F401  (anula find_images al importar)
+
+    png = tmp_path / "logo.png"
+    PImage.new("RGB", (4, 4)).save(png)
+    sano = tmp_path / "sano.xlsx"
+    wb = openpyxl.Workbook()
+    wb.active["A1"] = "dato"
+    wb.active.add_image(Image(str(png)), "C3")
+    wb.save(sano)
+
+    roto = tmp_path / "roto.xlsx"
+    with zipfile.ZipFile(sano) as zi, zipfile.ZipFile(roto, "w") as zo:
+        for it in zi.infolist():
+            if not it.filename.startswith("xl/media/"):
+                zo.writestr(it, zi.read(it.filename))
+
+    assert openpyxl.load_workbook(roto).active["A1"].value == "dato"
+
+
+def test_error_de_lectura_del_zip_tiene_su_propio_mensaje():
+    """Un KeyError de zipfile («no item named ... in the archive») es un archivo
+    incompleto, no un bug: va a su dialogo, no a «Error inesperado». Un KeyError
+    cualquiera sigue siendo inesperado."""
+    from gui.runner import es_error_lectura, manejar_error
+
+    zip_roto = KeyError("There is no item named 'xl/media/image1.png' in the archive")
+    assert es_error_lectura(zip_roto)
+    assert not es_error_lectura(KeyError("COLUMNA"))
+
+    titulos = []
+
+    class _Msg:
+        def showerror(self, titulo, texto):
+            titulos.append(titulo)
+
+    manejar_error(zip_roto, lambda s: None, _Msg())
+    manejar_error(KeyError("COLUMNA"), lambda s: None, _Msg())
+    assert titulos[0] != titulos[1], "el error de lectura debe tener su propio titulo"
+
+
 def test_el_desglose_por_instrumento_del_a03_llega_hasta_el_resumen():
     """Los 3 slots A03·D.3 fijan el instrumento A MANO (sin autodeteccion), asi que un
     export cargado en el slot equivocado solo se delata en el desglose: un total pelado
