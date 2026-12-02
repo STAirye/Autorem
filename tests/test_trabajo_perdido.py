@@ -245,6 +245,22 @@ def test_consulta_sm_de_no_medico_se_acusa():
     assert list(t["aten_id"]) == ["C1"], list(t["aten_id"])
 
 
+def test_stats_auditorias_por_estamento_y_funcionario(tmp_path):
+    E = _run([_a("Consulta De Salud Mental", "JUAN", id="S1"),
+              _a("Consulta De Salud Mental", "JUAN", id="S2"),
+              _a("Consulta De Salud Mental", "SOFIA", id="S3")])
+    s = E.attrs["tablas"]["Stats_Auditorias"]
+    f = s[(s["auditoria"] == "Sin_Consejeria") & (s["nivel"] == "Funcionario")]
+    assert dict(zip(f["profesional"], f["atenciones"])) == {"JUAN": 2, "SOFIA": 1}
+    e = s[(s["auditoria"] == "Sin_Consejeria") & (s["nivel"] == "Estamento")]
+    assert int(e["atenciones"].sum()) == 3 and int(e["funcionarios"].sum()) == 2
+    assert s["barra"].max() == 1
+    from openpyxl import load_workbook
+    ruta = tp.escribir(E, tmp_path / "tp.xlsx")
+    ws = load_workbook(ruta)["Stats_Auditorias"]
+    assert len(ws.conditional_formatting) == 1
+
+
 def test_aten_id_numerico_como_iris():
     # IRIS trae el ATEN ID como número (683.016.530,00 en Excel), float en una fila.
     E = _run([_a("Controles Salud Mental", "ANA", id=683016530.0, form=_FORM_OK),

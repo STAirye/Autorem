@@ -10,6 +10,19 @@ reporte nuevo · `Z` = corrección (reinicia al subir `Y`).
 Tipos de cambio: **Agregado** (nuevo) · **Cambiado** · **Corregido** ·
 **Eliminado** · **Seguridad**.
 
+## [2.1.3] — 2026-12-02
+
+### Agregado
+- **Trabajo Perdido SM · hoja `Stats_Auditorias`:** para `Ctrl_sin_Formulario` y
+  `Sin_Consejeria`, atenciones por estamento (con n.º de funcionarios, promedio y máximo) y
+  por funcionario, con barra de datos de Excel como histograma (columna `barra`, 0-1 sobre
+  el máximo del bloque). Sin `Ctrl_sin_Formulario` (Monitoreo admin) esa parte no sale; el
+  aviso NO CALCULADO ya existía.
+
+### Cambiado
+- `trabajo_perdido.escribir` fija `engine="openpyxl"` (necesario para el formato
+  condicional; igual que el P6).
+
 ## [2.1.2] — 2026-12-01
 
 Tanda **Medium** de la auditoría externa del 2026-12-01 (`audit/REPORTE_AUDITORIA.md`).

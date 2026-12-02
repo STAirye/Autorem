@@ -7,7 +7,7 @@
 # Author: Simón Tobar — CESFAM Dr. Luis Ferrada Urzúa (APS, SSMC)
 # Copyright (C) 2026 Simón Tobar
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Version: 2.1.0
+# Version: 2.1.3
 #
 # This program is free software: you can redistribute it and/or modify it
 # under the terms of the GNU General Public License as published by the
@@ -422,11 +422,18 @@ def escribir(E, salida):
     from programas import cobertura
     tablas = E.attrs.get("tablas", {})
     contexto = {"mes": E.attrs.get("mes"), "archivos": E.attrs.get("fuentes")}
-    with pd.ExcelWriter(salida) as xw:
+    with pd.ExcelWriter(salida, engine="openpyxl") as xw:
         cobertura.escribir_hoja(xw.book, E.attrs["modulo"], contexto,
                                 avisos=E.attrs.get("avisos", ()))
         for nombre, df in tablas.items():
             df.to_excel(xw, index=False, sheet_name=nombre[:31])
+            if "barra" in df.columns and len(df):   # histograma en la celda (0-1, sin numero)
+                from openpyxl.formatting.rule import DataBarRule
+                ws, c = xw.sheets[nombre[:31]], list(df.columns).index("barra") + 1
+                ws.conditional_formatting.add(
+                    f"{ws.cell(2, c).coordinate}:{ws.cell(len(df) + 1, c).coordinate}",
+                    DataBarRule(start_type="num", start_value=0, end_type="num",
+                                end_value=1, color="5B9BD5", showValue=False))
         det = E[[c for c in DET_COLS if c in E.columns]].sort_values(
             ["num_rem", "profesional", "fecha"])
         det.to_excel(xw, index=False, sheet_name="TP_Detalle")

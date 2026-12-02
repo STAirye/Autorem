@@ -7,7 +7,7 @@
 # Author: Simón Tobar — CESFAM Dr. Luis Ferrada Urzúa (APS, SSMC)
 # Copyright (C) 2026 Simón Tobar
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Version: 2.1.2
+# Version: 2.1.3
 #
 # This program is free software: you can redistribute it and/or modify it
 # under the terms of the GNU General Public License as published by the
@@ -177,6 +177,33 @@ def _atenciones_sin(dm, marca, falta):
     return out[cols].sort_values(["profesional", "fecha"], ignore_index=True)
 
 
+def _stats_auditorias(tablas):
+    """Hoja `Stats_Auditorias`: para cada auditoria por atencion, el conteo POR ESTAMENTO
+    y POR FUNCIONARIO. `barra` = n / maximo del bloque (0-1): el motor la pinta como
+    barra de datos (histograma en la celda) y esconde el numero."""
+    filas = []
+    for hoja in ("Ctrl_sin_Formulario", "Sin_Consejeria"):
+        t = tablas.get(hoja)
+        if t is None or not len(t):
+            continue
+        f = t.groupby(["estamento", "profesional"]).size().rename("n").reset_index()
+        e = f.groupby("estamento")["n"].agg(["sum", "count", "mean", "max"]).reset_index()
+        e.columns = ["estamento", "atenciones", "funcionarios", "promedio", "maximo"]
+        e["nivel"], e["profesional"] = "Estamento", "(todos)"
+        f = f.rename(columns={"n": "atenciones"}).sort_values(
+            ["estamento", "atenciones"], ascending=[True, False])
+        f["nivel"], f["funcionarios"] = "Funcionario", 1
+        f["promedio"] = f["maximo"] = f["atenciones"]
+        for b in (e.sort_values("atenciones", ascending=False), f):
+            b = b.assign(auditoria=hoja, barra=b["atenciones"] / b["atenciones"].max())
+            filas.append(b)
+    cols = ["auditoria", "nivel", "estamento", "profesional", "atenciones", "funcionarios",
+            "promedio", "maximo", "barra"]
+    if not filas:
+        return pd.DataFrame(columns=cols)
+    return pd.concat(filas, ignore_index=True)[cols].round({"promedio": 1, "barra": 3})
+
+
 def auditar_atenciones(d, dm, log=print):
     """Las tres auditorías por ATENCIÓN sobre el ADA del mes `dm` (forma canónica: una
     fila = una atención, en los dos formatos). Devuelve ({hoja: DataFrame}, [filas
@@ -209,6 +236,7 @@ def auditar_atenciones(d, dm, log=print):
     tablas["Consulta_SM_no_Medico"] = t.drop(columns="formularios")
     filas.append(("Atenciones con Consulta SM registrada por NO medico (no van al A04)", len(t)))
     log(f"[tp] {len(t)} atencion(es) con Consulta SM de NO medico (fuera del A04)")
+    tablas["Stats_Auditorias"] = _stats_auditorias(tablas)
     return tablas, filas, avisos
 
 
