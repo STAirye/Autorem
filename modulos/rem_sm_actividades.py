@@ -7,7 +7,7 @@
 # Author: Simón Tobar — CESFAM Dr. Luis Ferrada Urzúa (APS, SSMC)
 # Copyright (C) 2026 Simón Tobar
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Version: 2.1.2
+# Version: 2.1.5
 #
 # This program is free software: you can redistribute it and/or modify it
 # under the terms of the GNU General Public License as published by the
@@ -1037,7 +1037,7 @@ def escribir(E, salida):
     from programas import cobertura
     tablas = E.attrs.get("tablas", {})
     contexto = {"mes": E.attrs.get("mes"), "archivos": E.attrs.get("fuentes")}
-    with pd.ExcelWriter(salida) as xw:
+    with pd.ExcelWriter(salida, engine="openpyxl") as xw:
         cobertura.escribir_hoja(xw.book, "sm_actividades", contexto,
                                 avisos=E.attrs.get("avisos", ()))
         for nombre, df in tablas.items():

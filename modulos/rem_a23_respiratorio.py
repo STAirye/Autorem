@@ -7,7 +7,7 @@
 # Author: Simón Tobar — CESFAM Dr. Luis Ferrada Urzúa (APS, SSMC)
 # Copyright (C) 2026 Simón Tobar
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Version: 2.1.2
+# Version: 2.1.5
 #
 # This program is free software: you can redistribute it and/or modify it
 # under the terms of the GNU General Public License as published by the
@@ -889,7 +889,7 @@ def escribir(fer, salida):
     agregadas, en un solo .xlsx."""
     from programas import cobertura
     contexto = {"mes": fer.attrs.get("mes"), "archivos": fer.attrs.get("fuentes")}
-    with pd.ExcelWriter(salida) as xw:
+    with pd.ExcelWriter(salida, engine="openpyxl") as xw:
         cobertura.escribir_hoja(xw.book, "a23_respiratorio", contexto,
                                 avisos=fer.attrs.get("avisos", ()))
         # Detalle: RUN, luego 'Pertenece a SALA' y '¿Atendido 1 mes?' al frente (col 2 y

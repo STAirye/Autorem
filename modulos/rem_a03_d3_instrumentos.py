@@ -7,7 +7,7 @@
 # Author: Simón Tobar — CESFAM Dr. Luis Ferrada Urzúa (APS, SSMC)
 # Copyright (C) 2026 Simón Tobar
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Version: 2.1.2
+# Version: 2.1.5
 #
 # This program is free software: you can redistribute it and/or modify it
 # under the terms of the GNU General Public License as published by the
@@ -515,7 +515,7 @@ def _escribir_unificado(det, tabla, salida, avisos=(), contexto=None):
     orden = {"INGRESO": 0, "EGRESO": 1}
     det2 = det2.assign(_o=det["momento"].map(lambda x: orden.get(norm(x), 9))) \
                .sort_values(["_o", "Resultado_DISAM", "Instrumento"]).drop(columns="_o")
-    with pd.ExcelWriter(salida) as xw:
+    with pd.ExcelWriter(salida, engine="openpyxl") as xw:
         cobertura.escribir_hoja(xw.book, "a03_d3_instrumentos", contexto, avisos=avisos)
         tabla.to_excel(xw, index=False, sheet_name="A03_D3")
         det2.to_excel(xw, index=False, sheet_name="A03_D3_Detalle")   # auditable, al final

@@ -10,6 +10,15 @@ reporte nuevo · `Z` = corrección (reinicia al subir `Y`).
 Tipos de cambio: **Agregado** (nuevo) · **Cambiado** · **Corregido** ·
 **Eliminado** · **Seguridad**.
 
+## [2.1.5] — 2026-12-02
+
+### Corregido
+- **A03 D.3, A23, SM Actividades y Rescate no generaban salida corriendo desde un Python
+  con `xlsxwriter` instalado:** sus `pd.ExcelWriter(salida)` no fijaban el motor, pandas
+  elegía xlsxwriter y `cobertura.escribir_hoja` (que asume openpyxl) reventaba con
+  `AttributeError: create_sheet`. Ahora fijan `engine="openpyxl"`, como P6, población y
+  Trabajo Perdido. Devuelve a verde los 7 tests que fallaban.
+
 ## [2.1.4] — 2026-12-02
 
 ### Corregido
