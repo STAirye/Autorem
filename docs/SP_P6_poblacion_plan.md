@@ -716,6 +716,7 @@ Ambas: `RUN · Motivo · Fila_P6 · Detalle · Valor_crudo`, ordenadas por motiv
 | **Sexo/género no binario** — no cae en columna H ni M | `Sexo` / `Género` fuera de {Hombre, Mujer} |
 | **`Sexo = "No informado"`** — el DAX lo genera con el Inscritos vacío | §Ferrada[Sexo] |
 | **Hombre marcado como «madre de hijo < 5»** — flag descartado, corregir la ficha | §5.4.1 |
+| **Gestante con sexo registral no femenino** — flag descartado, corregir la ficha (2.1.6) | §5.4.1 |
 | **Número en celda demográfica bloqueada** — TDAH en madre<5, demencia en gestante/SENAME, post parto en hombre. **No se cuenta** | máscara §5.0 |
 | **Edad sin fecha de nacimiento** — cayó al fallback `Inscritos[EDAD AÑOS]` | §Ferrada[Edad] |
 | **Fecha de formulario ilegible** | `mes_de_celda()` devolvió None |

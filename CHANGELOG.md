@@ -10,6 +10,14 @@ reporte nuevo · `Z` = corrección (reinicia al subir `Y`).
 Tipos de cambio: **Agregado** (nuevo) · **Cambiado** · **Corregido** ·
 **Eliminado** · **Seguridad**.
 
+## [2.1.6] — 2026-12-03
+
+### Corregido
+- **P6: una gestante con sexo registral no femenino no dejaba su RUN en
+  `Revisar_Administrativo`.** El flag se anulaba bien y el log la contaba y mandaba a esa
+  hoja, pero el bucle solo escribía los de «Madre <5». Ahora van los dos. **Ningún número
+  del P6 cambia.** +1 test.
+
 ## [2.1.5] — 2026-12-02
 
 ### Corregido

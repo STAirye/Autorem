@@ -689,6 +689,25 @@ def test_dato_demografico_bloqueado_va_a_revisar_y_no_se_escribe():
     assert any(m == "Dato demográfico no aplica en esta fila" for m in _motivos(r))
 
 
+def test_gestante_no_femenina_se_descarta_y_su_run_va_a_revisar():
+    """2.1.6: el flag se anulaba y el log mandaba a Revisar_Administrativo, pero el RUN
+    no llegaba ahi. La persona sigue en su fila; solo se cae de AN (gestante)."""
+    ruts = {"11111111-1": "Hombre", "22222222-2": "Mujer"}
+    P = _poblacion(
+        [{"rut": r, "fecha": date(2026, 7, 1), **{_Q[49]: "SI", _Q[50]: "INGRESO"}} for r in ruts],
+        [{"rut": r, "sexo": s} for r, s in ruts.items()],
+        ada_filas=[a for i, r in enumerate(ruts) for a in (
+            dict(_sm(r), id=f"S{i}"),
+            {"rut": r, "fecha": date(2026, 7, 15), "act": "Control Prenatal",
+             "instr": "Matrona", "id": f"M{i}"})])
+    assert set(P.loc[P["¿Embarazada?"] == "SI", "Número"]) == set(ruts)
+    r = _p6(P)
+    f48 = _fila_p6(r["grid"], 48)
+    assert (f48["Ambos"], f48["AN"]) == (2, 1), f48
+    adm = r["revisar_administrativo"]
+    assert list(adm.loc[adm["Motivo"].str.contains("Gestante"), "RUN"]) == ["11111111-1"], adm
+
+
 def test_celdas_con_candado_de_la_plantilla_van_a_revisar():
     """2.0.26: dos celdas que la plantilla cierra con candado y el codigo escribia igual.
     Un hombre en la 28 (post parto) sale de la fila -- y sigue en la 24 --, y Madre<5 en

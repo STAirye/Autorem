@@ -7,7 +7,7 @@
 # Author: Simón Tobar — CESFAM Dr. Luis Ferrada Urzúa (APS, SSMC)
 # Copyright (C) 2026 Simón Tobar
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Version: 2.0.26
+# Version: 2.1.6
 #
 # This program is free software: you can redistribute it and/or modify it
 # under the terms of the GNU General Public License as published by the
@@ -462,10 +462,12 @@ def _preparar_demografia(P, revisar, log=print):
     madre5_si = P["Madre <5 años"] == "SI"
     P["_dem_madre5"] = madre5_si & es_mujer
     descartadas_m = madre5_si & ~es_mujer
-    for run in P.loc[descartadas_m, "Número"]:
-        revisar.append({"RUN": run, "Motivo": "Hombre marcado «madre de hijo <5»",
-                        "Fila_P6": "", "Detalle": "flag descartado, corregir en RAYEN",
-                        "Valor_crudo": "SI", "Categoria": "Administrativo"})
+    for descartadas, motivo in ((descartadas_g, "Gestante con sexo registral no femenino"),
+                                (descartadas_m, "Hombre marcado «madre de hijo <5»")):
+        for run in P.loc[descartadas, "Número"]:
+            revisar.append({"RUN": run, "Motivo": motivo,
+                            "Fila_P6": "", "Detalle": "flag descartado, corregir en RAYEN",
+                            "Valor_crudo": "SI", "Categoria": "Administrativo"})
     n_descartadas = int(descartadas_g.sum()) + int(descartadas_m.sum())
     if n_descartadas:
         log(f"[sp_p6] {n_descartadas} flag(s) de Gestante/Madre<5 descartado(s) por "
