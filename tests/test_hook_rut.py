@@ -86,11 +86,16 @@ def test_arbol_versionado_sin_ruts():
     estaba en el arbol queda sin revisar. Asi sobrevivio un RUT real en un script de
     docs/evanesced/ desde la 1.9.17 hasta la 2.1.6, una semana despues del arreglo M12
     (tools/CLAUDE.md §8.1). Este test barre TODO lo versionado con la regla vigente."""
-    from tools.hook_pre_commit_rut import BIN, git
+    import subprocess
+    from tools.hook_pre_commit_rut import BIN
     raiz = Path(__file__).resolve().parent.parent
+    # quotePath=false + utf-8: sin eso git devuelve "Georrefenciaci\303\263n..." entre
+    # comillas, la ruta no existe y el archivo se saltaba EN SILENCIO
+    rutas = subprocess.run(["git", "-c", "core.quotePath=false", "ls-files"], cwd=raiz,
+                           capture_output=True, encoding="utf-8", check=True).stdout
     hallazgos = {}
-    for f in git("-C", str(raiz), "ls-files").split("\n"):
-        if f and not f.lower().endswith(BIN) and (raiz / f).is_file():
+    for f in rutas.split("\n"):
+        if f and not f.lower().endswith(BIN):
             texto = (raiz / f).read_text(encoding="utf-8", errors="ignore")
             for r in sospechosos(texto):
                 hallazgos.setdefault(f, set()).add(r[:2] + "#" * (len(r) - 4) + r[-2:])
