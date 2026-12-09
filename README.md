@@ -224,7 +224,7 @@ python autorem.py --cli entrada.xlsx [--formato iris|administrativo] [--tarea ID
 
 ## Pruebas
 
-Datos 100% sintéticos, sin PII. **429 pruebas** en 22 archivos:
+Datos 100% sintéticos, sin PII. **431 pruebas** en 22 archivos:
 Requiere python 3.14.7+ con Tcl 9+
 
 ```bash

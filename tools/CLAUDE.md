@@ -124,12 +124,16 @@ encontró **solo ese caso**.
   `test_arbol_versionado_sin_ruts` (`tests/test_hook_rut.py`), que revisa con la regla
   vigente **todo** lo versionado. Ese test habría encontrado el RUT el día de M12.
   **Moraleja: cada vez que se endurece el hook, hay que volver a revisar todo el
-  árbol.**
+  árbol.** Desde la 2.1.7 eso lo hace el hook mismo en cada commit (§8.2), y el test
+  queda como respaldo.
 
 ### §8.2 Los hooks (cuatro checks)
 
 `hook_pre_commit_rut.py` bloquea cadenas con forma de RUT cuyo **DV cuadra** (módulo
-11), tanto en archivos staged como en el mensaje. Deja pasar los placeholders obvios.
+11), también pegadas a letras, en **todo el index** (desde la 2.1.7, no solo lo que
+cambia: endurecer la regla revisa de nuevo el árbol entero, ~0,1 s) y en el mensaje.
+Deja pasar los placeholders obvios. Por eso, un RUT ya commiteado bloquea **cualquier**
+commit siguiente hasta que se saque, aunque ese commit no lo toque.
 
 ```bash
 python tools/hooks_git.py --instalar

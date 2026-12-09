@@ -10,6 +10,21 @@ reporte nuevo · `Z` = corrección (reinicia al subir `Y`).
 Tipos de cambio: **Agregado** (nuevo) · **Cambiado** · **Corregido** ·
 **Eliminado** · **Seguridad**.
 
+## [2.1.7] — 2026-12-09
+
+### Seguridad
+- **El hook anti-RUT revisa TODO el index en cada commit**, no solo lo que cambia (~0,1 s
+  con un solo `git cat-file --batch`). Cuando el hook mira solo el diff, al endurecerlo lo
+  que ya estaba en el árbol no se vuelve a revisar: así sobrevivió el RUT de la entrada de
+  abajo. Además cierra dos huecos que pasaban en silencio:
+  - **rutas no-ASCII:** git las devolvía entre comillas
+    (`"Georrefenciaci\303\263n_spec.md"`), `git show` no las encontraba y el archivo se
+    saltaba (hay 2 versionadas);
+  - **RUT pegado a letras o a `_`** (`RUN_<rut>`, `paciente<rut>.xlsx`): el borde `\b`
+    no lo veía. Ahora el borde es «no un dígito».
+
+  Sin cambio en el `.exe` (no lleva tag). +2 tests.
+
 ## [2.1.6] — 2026-12-03
 
 ### Corregido

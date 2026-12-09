@@ -58,18 +58,32 @@ def test_cuerpo_1000_ya_no_es_placeholder():
     assert sospechosos(rut) == {rut}
 
 
-def test_archivo_renombrado_tambien_se_revisa(tmp_path, monkeypatch):
-    """`git mv` + un RUT agregado al archivo movido, en el mismo commit: el diff lo
-    marca R (rename), y con `--diff-filter=ACM` no se revisaba (auditoria 2026-12-01,
-    M13)."""
+def test_rut_pegado_a_letras_se_detecta():
+    """Con `\\b` como borde, un RUT pegado a una letra o a `_` no matcheaba (dic-2026)."""
+    rut = f"{_CUERPO}-{dv(_CUERPO)}"
+    for t in (f"RUN_{rut}", f"paciente{rut}.xlsx", f"x{rut}x"):
+        assert sospechosos(t) == {rut}, t
+
+
+def _repo(tmp_path, monkeypatch):
+    """Repo git temporal con cwd adentro; devuelve el `git(*args)` para manejarlo."""
     import subprocess
-    from tools import hook_pre_commit_rut as h
 
     def git(*a):
         subprocess.run(["git", *a], cwd=tmp_path, capture_output=True, check=True)
     git("init", "-q")
     git("config", "user.email", "t@t")
     git("config", "user.name", "t")
+    monkeypatch.chdir(tmp_path)
+    return git
+
+
+def test_archivo_renombrado_tambien_se_revisa(tmp_path, monkeypatch):
+    """`git mv` + un RUT agregado al archivo movido, en el mismo commit: el diff lo
+    marca R (rename), y con `--diff-filter=ACM` no se revisaba (auditoria 2026-12-01,
+    M13)."""
+    from tools import hook_pre_commit_rut as h
+    git = _repo(tmp_path, monkeypatch)
     (tmp_path / "a.txt").write_text("hola\n" * 20, encoding="utf-8")
     git("add", ".")
     git("commit", "-qm", "i", "--no-verify")
@@ -77,28 +91,33 @@ def test_archivo_renombrado_tambien_se_revisa(tmp_path, monkeypatch):
     rut = f"{_CUERPO}-{dv(_CUERPO)}"
     (tmp_path / "b.txt").write_text("hola\n" * 20 + rut + "\n", encoding="utf-8")
     git("add", "-A")
-    monkeypatch.chdir(tmp_path)
     assert h.revisar_staged() == {rut: {"b.txt"}}
 
 
-def test_arbol_versionado_sin_ruts():
-    """El hook revisa solo lo que se va a commitear: cuando se endurece, lo que ya
-    estaba en el arbol queda sin revisar. Asi sobrevivio un RUT real en un script de
-    docs/evanesced/ desde la 1.9.17 hasta la 2.1.6, una semana despues del arreglo M12
-    (tools/CLAUDE.md §8.1). Este test barre TODO lo versionado con la regla vigente."""
-    import subprocess
-    from tools.hook_pre_commit_rut import BIN
-    raiz = Path(__file__).resolve().parent.parent
-    # quotePath=false + utf-8: sin eso git devuelve "Georrefenciaci\303\263n..." entre
-    # comillas, la ruta no existe y el archivo se saltaba EN SILENCIO
-    rutas = subprocess.run(["git", "-c", "core.quotePath=false", "ls-files"], cwd=raiz,
-                           capture_output=True, encoding="utf-8", check=True).stdout
-    hallazgos = {}
-    for f in rutas.split("\n"):
-        if f and not f.lower().endswith(BIN):
-            texto = (raiz / f).read_text(encoding="utf-8", errors="ignore")
-            for r in sospechosos(texto):
-                hallazgos.setdefault(f, set()).add(r[:2] + "#" * (len(r) - 4) + r[-2:])
+def test_index_entero_y_rutas_no_ascii(tmp_path, monkeypatch):
+    """El hook barre TODO el index, no solo lo que cambia: un RUT ya commiteado (entro
+    con una regla mas floja) lo bloquea igual en el commit siguiente, aunque ese commit
+    no lo toque. Asi sobrevivio uno una semana despues de M12 (tools/CLAUDE.md §8.1).
+    Y una ruta no-ASCII, que git cita y `git show :<ruta>` no encontraba, se revisa."""
+    from tools import hook_pre_commit_rut as h
+    git = _repo(tmp_path, monkeypatch)
+    rut = f"{_CUERPO}-{dv(_CUERPO)}"
+    (tmp_path / "viejo.txt").write_text(rut + "\n", encoding="utf-8")
+    git("add", ".")
+    git("commit", "-qm", "i", "--no-verify")
+    (tmp_path / "otro.txt").write_text("nada\n", encoding="utf-8")
+    (tmp_path / "Georrefenciación.md").write_text(rut + "\n", encoding="utf-8")
+    git("add", ".")
+    assert h.revisar_staged() == {rut: {"viejo.txt", "Georrefenciación.md"}}
+
+
+def test_arbol_versionado_sin_ruts(monkeypatch):
+    """El index real del repo pasa el hook vigente. Es el respaldo de que el hook
+    barra todo el index: si algun dia vuelve a mirar solo el diff, este test sigue
+    revisando el arbol entero."""
+    from tools.hook_pre_commit_rut import revisar_staged
+    monkeypatch.chdir(Path(__file__).resolve().parent.parent)
+    hallazgos = {r[:2] + "#" * (len(r) - 4) + r[-2:]: f for r, f in revisar_staged().items()}
     assert not hallazgos, hallazgos   # enmascarado: el RUT no se reimprime en la salida
 
 

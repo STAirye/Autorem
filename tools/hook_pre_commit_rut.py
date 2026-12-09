@@ -7,7 +7,7 @@
 # Author: Simon Tobar - CESFAM Dr. Luis Ferrada Urzua (APS, SSMC)
 # Copyright (C) 2026 Simon Tobar
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Version: 2.1.2
+# Version: 2.1.7
 #
 # This program is free software: you can redistribute it and/or modify it
 # under the terms of the GNU General Public License as published by the
@@ -24,7 +24,8 @@ publico. Hubo que reescribir el historial y recrear el repositorio.
 
 QUE BLOQUEA
   Cualquier cadena con forma de RUT (NNNNNNNN-D o NN.NNN.NNN-D) cuyo DIGITO VERIFICADOR CUADRE
-  (modulo 11), en el contenido de los archivos staged Y en el mensaje de commit.
+  (modulo 11), en TODO el index (no solo lo que cambia: desde 2.1.7) Y en el
+  mensaje de commit. Tambien pegada a letras (`RUN_<rut>`).
   Validar el DV es lo que distingue un RUT plausible de un placeholder cualquiera.
 
 QUE DEJA PASAR (placeholders obvios, para tests y documentacion)
@@ -52,7 +53,9 @@ from pathlib import Path
 # Cuerpo contiguo (11111111-1) o con puntos de miles (11.111.111-1 / 1.111.111-4),
 # que es como se ESCRIBE un RUT en Chile. Hasta 2.1.0 solo el contiguo: el RUT con
 # puntos pasaba el hook (auditoria 2026-12-01, H3). Los puntos se sacan antes del DV.
-RUT = re.compile(r"\b(\d{1,2}(?:\.\d{3}){2}|\d{7,9})-([\dkK])\b")
+# Bordes = "no un digito", no \b: con \b, un RUT pegado a una letra o a `_`
+# (`RUN_<rut>`, `paciente<rut>.xlsx`) no matcheaba (dic-2026).
+RUT = re.compile(r"(?<!\d)(\d{1,2}(?:\.\d{3}){2}|\d{7,9})-([\dkK])(?!\d)")
 
 BIN = (".xlsx", ".xlsm", ".xls", ".gz", ".png", ".jpg", ".jpeg", ".pdf",
        ".exe", ".pyc", ".zip")
@@ -82,23 +85,33 @@ def sospechosos(texto):
     return out
 
 
-def git(*args):
-    return subprocess.run(["git", *args], capture_output=True, text=True,
-                          errors="ignore").stdout
-
-
 def revisar_staged():
-    hallazgos = {}
-    # ACMR: con R (renombrados). Sin ella, `git mv` + un RUT agregado al archivo movido
-    # en el mismo commit no se revisaba (auditoria 2026-12-01, M13); check_fuentes y
-    # check_version ya usaban ACMR.
-    for f in git("diff", "--cached", "--name-only", "--diff-filter=ACMR").split("\n"):
-        f = f.strip()
-        if not f or f.lower().endswith(BIN):
+    """Barre TODO el index (lo que va a quedar en el commit), no solo lo que cambio.
+    Mirar solo el diff dejaba sin re-revisar el arbol cada vez que se endurecia la
+    regla: asi sobrevivio un RUT una semana despues de M12 (tools/CLAUDE.md 8.1). De
+    paso cierra dos huecos del diff: los renombrados (M13) y las rutas no-ASCII, que
+    git cita ("Georrefenciaci\\303\\263n...") y `git show :<ruta>` no encontraba.
+    Un solo `cat-file --batch`: ~0,1 s para el repo entero."""
+    entradas = subprocess.run(["git", "ls-files", "-s", "-z"], capture_output=True,
+                              check=True).stdout.decode("utf-8").split("\0")
+    blobs = []                                  # (sha, ruta); "modo sha etapa\truta"
+    for e in filter(None, entradas):
+        meta, ruta = e.split("\t", 1)
+        modo, sha = meta.split()[:2]
+        if modo != "160000" and not ruta.lower().endswith(BIN):   # 160000 = submodulo
+            blobs.append((sha, ruta))
+    out = subprocess.run(["git", "cat-file", "--batch"], capture_output=True, check=True,
+                         input="\n".join(s for s, _ in blobs).encode()).stdout
+    hallazgos, i = {}, 0
+    for sha, ruta in blobs:                     # "<sha> blob <tam>\n<contenido>\n"
+        j = out.index(b"\n", i)
+        if out[i:j].endswith(b" missing"):      # `git add -N`: blob vacio sin escribir
+            i = j + 1
             continue
-        # el CONTENIDO QUE SE VA A COMMITEAR (el del index, no el del disco)
-        for r in sospechosos(git("show", f":{f}")):
-            hallazgos.setdefault(r, set()).add(f)
+        tam = int(out[i:j].split()[2])
+        for r in sospechosos(out[j + 1:j + 1 + tam].decode("utf-8", errors="ignore")):
+            hallazgos.setdefault(r, set()).add(ruta)
+        i = j + 2 + tam
     return hallazgos
 
 
