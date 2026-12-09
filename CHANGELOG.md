@@ -18,6 +18,14 @@ Tipos de cambio: **Agregado** (nuevo) · **Cambiado** · **Corregido** ·
   hoja, pero el bucle solo escribía los de «Madre <5». Ahora van los dos. **Ningún número
   del P6 cambia.** +1 test.
 
+### Seguridad
+- **Un RUT con DV válido sobrevivía en `docs/evanesced/…/r11/ffill.py`.** Era un fixture
+  de sep-2026, de cuando el hook todavía dejaba pasar los cuerpos `1000…` (M12). Se
+  reemplazó por un placeholder y **no se purgó la historia**: el motivo está en
+  `tools/CLAUDE.md` §8.1. Nuevo `test_arbol_versionado_sin_ruts`, que revisa todo lo
+  versionado con la regla vigente del hook (el hook solo mira lo que entra en cada
+  commit). Sin cambio en el `.exe`. +1 test.
+
 ## [2.1.5] — 2026-12-02
 
 ### Corregido

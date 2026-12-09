@@ -20,7 +20,9 @@ tiene otra fuente.
 1. **No se reescribe.** Se archiva **como quedó**. Un script arreglado a posteriori ya
    no prueba lo que probó — y eso es justamente lo que vale de él. Si tiene una ruta
    absoluta, un `RAIZ` que apunta a otra carpeta o un bug, **se anota en el README**,
-   no se corrige en el archivo.
+   no se corrige en el archivo. **Única excepción: PII.** Un RUT con DV válido se
+   reemplaza por un placeholder en el archivo y se anota en el README (caso
+   `r11/ffill.py`, dic-2026, `tools/CLAUDE.md` §8.1).
 2. **No se borra**, ni «limpiando». Antes de tocar cualquier cosa acá, mirar quién la
    cita: `grep -rn "<nombre>" --include="*.md" --include="*.py" .`. El `CHANGELOG` es
    permanente y una cita colgada ahí no se arregla después.

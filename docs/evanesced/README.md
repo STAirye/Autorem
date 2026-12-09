@@ -46,6 +46,12 @@ el instrumental.
 | `sesion-principal/` | La sesion que aplico los arreglos y anoto el ledger: repros, mediciones, mutantes y los scripts de edicion CRLF-safe del propio ledger |
 | `prompts/` | Los prompts de ronda, tal como se pegaron, mas `prompt_merge_2.0.md` (el del merge a `main`) |
 
+**Unico archivo retocado despues de archivado:** `sesion-principal/r11/ffill.py`. Su
+segundo RUN de prueba (`B`) era un RUT con DV valido que entro cuando el hook dejaba
+pasar los cuerpos que empiezan en `1000`; en dic-2026 se reemplazo por `22222222-2`. El
+script prueba lo mismo, porque lo unico que necesita es que A y B sean distintos
+(`tools/CLAUDE.md` §8.1).
+
 Lo mas reutilizable, por si sirve de nuevo:
 
 - `sesion-principal/r13/imports_muertos.py` - imports sin uso en los 4 paquetes (AST).

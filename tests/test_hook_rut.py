@@ -81,6 +81,22 @@ def test_archivo_renombrado_tambien_se_revisa(tmp_path, monkeypatch):
     assert h.revisar_staged() == {rut: {"b.txt"}}
 
 
+def test_arbol_versionado_sin_ruts():
+    """El hook revisa solo lo que se va a commitear: cuando se endurece, lo que ya
+    estaba en el arbol queda sin revisar. Asi sobrevivio un RUT real en un script de
+    docs/evanesced/ desde la 1.9.17 hasta la 2.1.6, una semana despues del arreglo M12
+    (tools/CLAUDE.md §8.1). Este test barre TODO lo versionado con la regla vigente."""
+    from tools.hook_pre_commit_rut import BIN, git
+    raiz = Path(__file__).resolve().parent.parent
+    hallazgos = {}
+    for f in git("-C", str(raiz), "ls-files").split("\n"):
+        if f and not f.lower().endswith(BIN) and (raiz / f).is_file():
+            texto = (raiz / f).read_text(encoding="utf-8", errors="ignore")
+            for r in sospechosos(texto):
+                hallazgos.setdefault(f, set()).add(r[:2] + "#" * (len(r) - 4) + r[-2:])
+    assert not hallazgos, hallazgos   # enmascarado: el RUT no se reimprime en la salida
+
+
 def _main():
     pruebas = [v for k, v in sorted(globals().items())
                if k.startswith("test_") and callable(v)]

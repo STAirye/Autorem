@@ -6,7 +6,7 @@ tmp = tempfile.mkdtemp(); q=lambda *a,**k: None
 def fx(ref, filas, n):
     b, h, _p = plantilla(Contrato(id="t", cubre=(), llamar=None, ref=ref, fila={}))
     return escribir(os.path.join(tmp, n), b, h, filas)
-A="11111111-1"; B="10000013-K"
+A="11111111-1"; B="22222222-2"
 # IRIS: fila 2 sin RUN (paciente distinto, sin identificacion) -> se le pega el RUN de A?
 iris = fx("ATENCIONESDIAGNOSTICOSACTIVIDADES_iris.xlsx", [
   {"NUMERO TIPO IDENTIFICACION":A, "ATEN ID":"901", "FECHA ATENCION":"05/08/2026", "ACTIVIDADES":"CONTROLES SALUD MENTAL", "DIAGNOSTICOS":"F32", "INSTRUMENTO":"MEDICO", "TIPO ATENCION":"CONTROL", "PROFESIONAL ATENCION":"DR X"},

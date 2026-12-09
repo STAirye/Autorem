@@ -105,6 +105,27 @@ Usar `11111111-1`. Un fixture que necesita un RUT con DV **válido** lo arma al 
 (`f"{cuerpo}-{dv(cuerpo)}"`), nunca escrito en el archivo. Hasta la 2.1.1 el hook dejaba
 pasar los cuerpos que empiezan en `1000`, pero ese rango tiene RUTs reales (auditoría M12).
 
+**Reincidencia dic-2026 (2.1.6): se arregló sin purgar.** Un code-review encontró un RUT
+con DV válido en `docs/evanesced/gui-2.0_revision/sesion-principal/r11/ffill.py`, un
+fixture armado a mano para un repro en la 1.9.17 (sep-2026), cuando todavía funcionaba la
+excepción del `1000`. Pasó una semana más después de M12 porque **el hook revisa solo lo
+que entra en el commit**: cuando se endurece, lo que ya estaba en el árbol no lo vuelve a
+revisar nadie. El barrido de toda la historia (blobs y mensajes, todas las ramas y tags)
+encontró **solo ese caso**.
+- **Por qué no se purgó** (decisión del autor): en FONASA el RUT figura como de una
+  persona real, pero (1) no es paciente del CESFAM, (2) no tiene nada en el RCE RAYEN y
+  (3) jurídica ya había dicho que un RUT sin datos clínicos asociados no requiere
+  reporte, porque un RUT es información pública. Los datos del script (diagnóstico,
+  edad) son inventados y no corresponden a esa persona. Una purga cuesta borrar y
+  recrear el repo en GitHub, con sus Releases. **Queda en la historia** (desde el commit
+  `055e681` y en todos los tags desde la 2.0.0), y se sabe.
+- **Qué se hizo:** en el archivo, el RUT se reemplazó por `22222222-2`, que es la única
+  excepción a «no se reescribe» de `docs/evanesced/`. Además se agregó
+  `test_arbol_versionado_sin_ruts` (`tests/test_hook_rut.py`), que revisa con la regla
+  vigente **todo** lo versionado. Ese test habría encontrado el RUT el día de M12.
+  **Moraleja: cada vez que se endurece el hook, hay que volver a revisar todo el
+  árbol.**
+
 ### §8.2 Los hooks (cuatro checks)
 
 `hook_pre_commit_rut.py` bloquea cadenas con forma de RUT cuyo **DV cuadra** (módulo
